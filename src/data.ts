@@ -4,7 +4,7 @@
 // Paste that link between the quotes. The page fetches it every time it
 // loads, so edits in the sheet appear without rebuilding.
 // Empty = no events are shown.
-export const SHEET_CSV_URL = '';
+export const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQdePvvk5RTAmFZRabEQccMj1-CPf-Bu4RJ8QgoHq20OrcL2MVpuCRy810kQMzoeddxST2AknQw3rvb/pub?gid=0&single=true&output=csv';
 // ─────────────────────────────────────────────────────────────
 
 export type EventRow = {
@@ -48,12 +48,24 @@ function parseCsv(text: string): string[][] {
   return rows.filter(r => r.some(x => x.trim()));
 }
 
+// Sheet formula errors / pending translations count as empty (the page then falls back to English)
+const clean = (v: string) => {
+  const t = (v ?? '').trim();
+  return /^#[A-Z/!?0-9]+[!?]?$/.test(t) || /^(loading\.\.\.|caricamento.*)$/i.test(t) ? '' : t;
+};
+// "9:00" / "17:00:00" → "09:00" / "17:00", so times sort and read the same
+const hhmm = (v: string) => {
+  const m = v.match(/^(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?$/);
+  return m ? `${m[1].padStart(2, '0')}:${m[2]}` : v;
+};
+
 export function rowsFromCsv(text: string): EventRow[] {
-  const [head, ...body] = parseCsv(text);
+  const [head = [], ...body] = parseCsv(text.replace(/^\uFEFF/, ''));
   const keys = head.map(h => COLS[h.trim().toLowerCase()]);
   return body.map(cells => {
     const r: Record<string, string> = {};
-    keys.forEach((k, i) => { if (k) r[k] = (cells[i] ?? '').trim(); });
+    keys.forEach((k, i) => { if (k) r[k] = clean(cells[i]); });
+    r.start = hhmm(r.start || ''); r.end = hhmm(r.end || '');
     const t = (r.type || '').toLowerCase();
     return {
       nameEn: r.nameEn || '', nameRu: r.nameRu || '',
