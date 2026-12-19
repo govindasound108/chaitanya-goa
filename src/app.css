@@ -8,7 +8,7 @@ body { -webkit-tap-highlight-color: transparent; }
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 0;
   width: min(100%, 520px); height: auto; aspect-ratio: 4 / 5;
   /* pink flag (15% down the photo) lands at the height of the EN/RU toggle; full width stays visible */
-  top: calc(env(safe-area-inset-top) - 8px - 0.1906 * min(100vw, 520px));
+  top: calc(env(safe-area-inset-top) - 32px - 0.1906 * min(100vw, 520px));
   -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
 }
