@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef, useState, type ComponentType, type SVGProps} from 'react';
+import {useCallback, useEffect, useRef, useState, type ComponentType, type SVGProps} from 'react';
 import {VStack} from '@astryxdesign/core/VStack';
 import {HStack} from '@astryxdesign/core/HStack';
 import {Heading} from '@astryxdesign/core/Heading';
@@ -110,9 +110,77 @@ export default function App() {
   const [view, setView] = useState<View>(readView);
   const [open, setOpen] = useState<{e: EventRow; date?: Date} | null>(null);
   const t = T[lang];
-  const today = useMemo(() => startOfDay(new Date()), []);
+  const [today, setToday] = useState(() => startOfDay(new Date()));
 
-  useEffect(() => { loadEvents().then(r => { setRows(r.rows); setIsSample(r.isSample); }); }, []);
+  const reload = useCallback(async () => {
+    const r = await loadEvents();
+    setRows(r.rows); setIsSample(r.isSample); setToday(startOfDay(new Date()));
+  }, []);
+  useEffect(() => { reload(); }, [reload]);
+
+  // Pull to refresh on the home screen: pull down from the top, the screen follows the finger,
+  // an iOS-style spinner appears above it; past the threshold it reloads the sheet without reloading the page.
+  // Native listeners, because React's touchmove is passive and iOS needs preventDefault to stop its own bounce.
+  const homeRef = useRef<HTMLElement>(null);
+  const spinRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = homeRef.current, sp = spinRef.current;
+    if (!el || !sp) return;
+    const TRIGGER = 64, HOLD = 56;
+    const spokes = Array.from(sp.children) as HTMLElement[];
+    let g: {x: number; y: number; on: boolean; d: number} | null = null;
+    let busy = false;
+    const place = (d: number, animate: boolean) => {
+      el.style.transition = animate ? '' : 'none';
+      el.style.transform = d ? `translateY(${d}px)` : '';
+      const p = Math.min(1, d / TRIGGER);
+      sp.style.transition = animate ? '' : 'none';
+      sp.style.opacity = String(p);
+      sp.style.transform = `translateY(${Math.min(d, HOLD) - HOLD}px) scale(${0.7 + 0.3 * p})`;
+      spokes.forEach((s, i) => { s.style.opacity = i < Math.round(p * spokes.length) ? '1' : '0'; });
+    };
+    const start = (e: TouchEvent) => {
+      if (busy || e.touches.length > 1 || el.scrollTop > 0 || el.classList.contains('behind')) { g = null; return; }
+      g = {x: e.touches[0].clientX, y: e.touches[0].clientY, on: false, d: 0};
+    };
+    const move = (e: TouchEvent) => {
+      if (!g) return;
+      const dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
+      if (!g.on) {
+        if (el.scrollTop > 0 || dy < 0 || Math.abs(dx) > Math.abs(dy)) { g = null; return; }
+        if (dy < 6) return;
+        g.on = true;
+      }
+      e.preventDefault();
+      const lin = Math.max(0, dy) * 0.55;
+      g.d = lin < 80 ? lin : 80 + (lin - 80) * 0.35; // gets stiffer the further it goes
+      place(g.d, false);
+    };
+    const end = () => {
+      const s = g; g = null;
+      if (!s?.on) return;
+      if (s.d < TRIGGER) { place(0, true); return; }
+      busy = true;
+      place(HOLD, true);
+      sp.classList.add('spinning');
+      // at least ~0.7s of spinner, so a fast reload still reads as "it checked"
+      Promise.all([reload().catch(() => {}), new Promise(r => setTimeout(r, 700))]).finally(() => {
+        sp.classList.remove('spinning');
+        place(0, true);
+        busy = false;
+      });
+    };
+    el.addEventListener('touchstart', start, {passive: true});
+    el.addEventListener('touchmove', move, {passive: false});
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    return () => {
+      el.removeEventListener('touchstart', start);
+      el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', end);
+    };
+  }, [reload]);
   useEffect(() => {
     document.documentElement.lang = lang;
     try { localStorage.setItem('ca-lang', lang); } catch { /* storage off */ }
@@ -212,9 +280,12 @@ export default function App() {
     <>
       <img className="bg" src={hero} alt="" aria-hidden />
       <span className="shade" aria-hidden />
+      <span className="ptr" ref={spinRef} aria-hidden>
+        {Array.from({length: 8}, (_, i) => <i key={i} style={{'--i': i} as React.CSSProperties} />)}
+      </span>
 
       {/* Home */}
-      <VStack as="main" className={view === 'home' ? 'screen home' : 'screen home behind'} aria-hidden={view !== 'home'}>
+      <VStack as="main" ref={homeRef} className={view === 'home' ? 'screen home' : 'screen home behind'} aria-hidden={view !== 'home'}>
         <HStack justify="between" align="center" className="bar">
           <HStack gap={2} align="center" className="brand">
             <img src={mark} alt="" width={36} height={36} />
