@@ -20,6 +20,7 @@ import {
   UserGroupIcon,
   ChatBubbleLeftRightIcon,
   PaperAirplaneIcon,
+  CheckIcon,
 } from '@heroicons/react/24/outline';
 import {loadEvents, type EventRow} from './data';
 import {T, type Lang, WHATSAPP_URL, WHATSAPP_PERSON_URL, TELEGRAM_URL} from './i18n';
@@ -127,7 +128,7 @@ export default function App() {
     const el = homeRef.current, sp = spinRef.current;
     if (!el || !sp) return;
     const TRIGGER = 64, HOLD = 56;
-    const spokes = Array.from(sp.children) as HTMLElement[];
+    const spokes = Array.from(sp.querySelectorAll('i'));
     let g: {x: number; y: number; on: boolean; d: number} | null = null;
     let busy = false;
     const place = (d: number, animate: boolean) => {
@@ -163,12 +164,15 @@ export default function App() {
       busy = true;
       place(HOLD, true);
       sp.classList.add('spinning');
-      // at least ~0.7s of spinner, so a fast reload still reads as "it checked"
-      Promise.all([reload().catch(() => {}), new Promise(r => setTimeout(r, 700))]).finally(() => {
-        sp.classList.remove('spinning');
-        place(0, true);
-        busy = false;
-      });
+      // at least ~1.2s of spinner, then a short "Updated", so even an instant reload is visibly a reload
+      const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+      Promise.all([reload().catch(() => {}), wait(1200)])
+        .then(() => { sp.classList.remove('spinning'); sp.classList.add('done'); return wait(900); })
+        .finally(() => {
+          sp.classList.remove('spinning', 'done');
+          place(0, true);
+          busy = false;
+        });
     };
     el.addEventListener('touchstart', start, {passive: true});
     el.addEventListener('touchmove', move, {passive: false});
@@ -282,6 +286,7 @@ export default function App() {
       <span className="shade" aria-hidden />
       <span className="ptr" ref={spinRef} aria-hidden>
         {Array.from({length: 8}, (_, i) => <i key={i} style={{'--i': i} as React.CSSProperties} />)}
+        <b className="ptr-done"><Icon icon={CheckIcon} size="sm" />{t.updated}</b>
       </span>
 
       {/* Home */}
