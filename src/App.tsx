@@ -37,7 +37,11 @@ type View = 'home' | 'week' | 'programmes' | 'contacts' | 'about';
 const VIEWS: View[] = ['week', 'programmes', 'contacts', 'about'];
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+// "Today" is always the date in Goa (India time), wherever the phone's clock is set
+const goaToday = () => {
+  const [y, m, d] = new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Kolkata'}).split('-').map(Number);
+  return y && m && d ? new Date(y, m - 1, d) : new Date(new Date().setHours(0, 0, 0, 0));
+};
 function parseDmy(s: string): Date | null {
   const m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
   return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null;
@@ -119,18 +123,26 @@ const readView = (): View => {
 
 export default function App() {
   const [lang, setLang] = useState<Lang>(readLang);
-  const [rows, setRows] = useState<EventRow[]>([]);
+  const [allRows, setRows] = useState<EventRow[]>([]);
   const [isSample, setIsSample] = useState(false);
   const [view, setView] = useState<View>(readView);
   const [open, setOpen] = useState<{e: EventRow; date?: Date} | null>(null);
   const t = T[lang];
-  const [today, setToday] = useState(() => startOfDay(new Date()));
+  const [today, setToday] = useState(goaToday);
 
   const reload = useCallback(async () => {
     const r = await loadEvents();
-    setRows(r.rows); setIsSample(r.isSample); setToday(startOfDay(new Date()));
+    setRows(r.rows); setIsSample(r.isSample); setToday(goaToday());
   }, []);
   useEffect(() => { reload(); }, [reload]);
+  // coming back to the app on a new day moves "today" along
+  useEffect(() => {
+    const on = () => { if (document.visibilityState === 'visible') setToday(d => (goaToday().getTime() === d.getTime() ? d : goaToday())); };
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, []);
+  // One-time events disappear the day after their date (they stay in the sheet); today's stay all day
+  const rows = allRows.filter(e => e.type !== 'One-time' || (parseDmy(e.date)?.getTime() ?? Infinity) >= today.getTime());
 
   // Pull to refresh on the home screen: pull down from the top, the screen follows the finger,
   // an iOS-style spinner appears above it; past the threshold it reloads the sheet without reloading the page.
@@ -328,13 +340,6 @@ export default function App() {
             <Text className="lead" textWrap="pretty">{t.lead}</Text>
           </VStack>
 
-          <section className="tiles">
-            {tile('week', CalendarDaysIcon, t.thisWeek, t.weekSub)}
-            {tile('programmes', UserGroupIcon, t.regular, t.programmesSub)}
-            {tile('contacts', ChatBubbleLeftRightIcon, t.contacts, t.contactsSub)}
-            {tile('wa', WhatsAppIcon, 'WhatsApp', t.waSub)}
-            {tile('about', InformationCircleIcon, t.about, t.aboutSub)}
-          </section>
           <VStack className="glass today-card">
             <HStack justify="between" align="center" className="card-head">
               <Text weight="medium" className="time">{t.today}</Text>
@@ -344,6 +349,13 @@ export default function App() {
               ? <List hasDividers edge="flush">{todayItems.map(e => eventRow(e, today, 'today' + e.nameEn + e.type))}</List>
               : <Text type="supporting" color="secondary" className="empty">{t.nothingToday}</Text>}
           </VStack>
+          <section className="tiles">
+            {tile('week', CalendarDaysIcon, t.thisWeek, t.weekSub)}
+            {tile('programmes', UserGroupIcon, t.regular, t.programmesSub)}
+            {tile('contacts', ChatBubbleLeftRightIcon, t.contacts, t.contactsSub)}
+            {tile('wa', WhatsAppIcon, 'WhatsApp', t.waSub)}
+            {tile('about', InformationCircleIcon, t.about, t.aboutSub)}
+          </section>
 
           {isSample && <Text type="supporting" className="sample" justify="center">{t.sample}</Text>}
         </VStack>
