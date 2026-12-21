@@ -125,3 +125,30 @@ body { -webkit-tap-highlight-color: transparent; }
 .home.behind { visibility: hidden; transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 420ms ease, filter 420ms ease, visibility 0s linear 420ms; }
 .page { background: rgba(246,239,230,0.94); }
 .tile.wide { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
+
+/* Pull to refresh: iOS-style activity indicator (8 spokes) above the home screen */
+.ptr {
+  position: fixed; z-index: 1; left: 50%; top: calc(env(safe-area-inset-top) + 14px);
+  width: 28px; height: 28px; margin-left: -14px; pointer-events: none; opacity: 0;
+  transition: opacity 300ms ease, transform 420ms cubic-bezier(0.32, 0.72, 0, 1);
+  filter: drop-shadow(0 1px 4px rgba(0,0,0,0.45));
+}
+.ptr i {
+  position: absolute; left: 50%; top: 0; width: 3px; height: 8px; margin-left: -1.5px;
+  border-radius: 2px; background: #fff8ef; opacity: 0;
+  transform-origin: 50% 14px; transform: rotate(calc(var(--i) * 45deg));
+}
+.ptr.spinning i { opacity: 1; animation: ptr-fade 0.8s steps(8) infinite; animation-delay: calc(var(--i) * 0.1s - 0.8s); }
+@keyframes ptr-fade { from { opacity: 1; } to { opacity: 0.25; } }
+.ptr i { transition: opacity 200ms ease; }
+.ptr-done {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(0.9);
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  padding: 4px 12px 4px 8px; border-radius: 999px; font-size: 14px; font-weight: 500; color: #fff8ef;
+  background: rgba(28,14,6,0.35); border: 1px solid rgba(255,248,239,0.22);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  opacity: 0; transition: opacity 200ms ease, transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.ptr-done svg { color: #ffc980; }
+.ptr.done i { opacity: 0 !important; }
+.ptr.done .ptr-done { opacity: 1; transform: translate(-50%, -50%) scale(1); }

@@ -81,7 +81,10 @@ export function rowsFromCsv(text: string): EventRow[] {
 export async function loadEvents(): Promise<{rows: EventRow[]; isSample: boolean}> {
   if (SHEET_CSV_URL) {
     try {
-      const res = await fetch(SHEET_CSV_URL, {cache: 'no-store'});
+      // A fresh query string on every load skips any cached copy (browser, proxy or Google's)
+      const url = new URL(SHEET_CSV_URL);
+      url.searchParams.set('_', String(Date.now()));
+      const res = await fetch(url, {cache: 'no-store'});
       if (res.ok) return {rows: rowsFromCsv(await res.text()), isSample: false};
     } catch { /* fall back to sample */ }
   }
