@@ -123,6 +123,31 @@ async function checkNewVersion() {
   } catch { /* offline: keep the current version */ }
 }
 
+// Same event entered twice in the sheet shows once (the sheet is not changed):
+// 1) same name, type, days/date, start and place → one row;
+// 2) a one-time event at the same place and start as a weekly/daily programme on that day → the programme stands.
+const norm = (v: string) => v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const samePlace = (a: string, b: string) => {
+  const x = norm(a), y = norm(b);
+  return !!x && !!y && (x === y || x.includes(y) || y.includes(x));
+};
+function dedupe(rows: EventRow[]): EventRow[] {
+  const seen = new Set<string>();
+  const unique = rows.filter(e => {
+    const days = weekdays(e.days).sort().join();
+    const k = [norm(e.nameEn), e.type, days, parseDmy(e.date)?.getTime() ?? e.date, e.start, norm(e.place)].join('|');
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  });
+  return unique.filter(e => {
+    if (e.type !== 'One-time') return true;
+    const d = parseDmy(e.date);
+    if (!d) return true;
+    return !unique.some(o => o !== e && o.type !== 'One-time' && o.start === e.start && samePlace(o.place, e.place)
+      && (o.type === 'Daily' || weekdays(o.days).includes(d.getDay())));
+  });
+}
+
 function readLang(): Lang {
   try {
     const s = localStorage.getItem('ca-lang');
@@ -156,7 +181,7 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', on);
   }, []);
   // One-time events disappear the day after their date (they stay in the sheet); today's stay all day
-  const rows = allRows.filter(e => e.type !== 'One-time' || (parseDmy(e.date)?.getTime() ?? Infinity) >= today.getTime());
+  const rows = dedupe(allRows).filter(e => e.type !== 'One-time' || (parseDmy(e.date)?.getTime() ?? Infinity) >= today.getTime());
 
   // Pull to refresh on the home screen: pull down from the top, the screen follows the finger,
   // an iOS-style spinner appears above it; past the threshold it reloads the sheet without reloading the page.
