@@ -340,6 +340,13 @@ export default function App() {
             <Text className="lead" textWrap="pretty">{t.lead}</Text>
           </VStack>
 
+          <section className="tiles">
+            {tile('week', CalendarDaysIcon, t.thisWeek, t.weekSub)}
+            {tile('programmes', UserGroupIcon, t.regular, t.programmesSub)}
+            {tile('contacts', ChatBubbleLeftRightIcon, t.contacts, t.contactsSub)}
+            {tile('wa', WhatsAppIcon, 'WhatsApp', t.waSub)}
+            {tile('about', InformationCircleIcon, t.about, t.aboutSub)}
+          </section>
           <VStack className="glass today-card">
             <HStack justify="between" align="center" className="card-head">
               <Text weight="medium" className="time">{t.today}</Text>
@@ -349,13 +356,6 @@ export default function App() {
               ? <List hasDividers edge="flush">{todayItems.map(e => eventRow(e, today, 'today' + e.nameEn + e.type))}</List>
               : <Text type="supporting" color="secondary" className="empty">{t.nothingToday}</Text>}
           </VStack>
-          <section className="tiles">
-            {tile('week', CalendarDaysIcon, t.thisWeek, t.weekSub)}
-            {tile('programmes', UserGroupIcon, t.regular, t.programmesSub)}
-            {tile('contacts', ChatBubbleLeftRightIcon, t.contacts, t.contactsSub)}
-            {tile('wa', WhatsAppIcon, 'WhatsApp', t.waSub)}
-            {tile('about', InformationCircleIcon, t.about, t.aboutSub)}
-          </section>
 
           {isSample && <Text type="supporting" className="sample" justify="center">{t.sample}</Text>}
         </VStack>
