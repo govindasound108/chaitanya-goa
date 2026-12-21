@@ -152,3 +152,5 @@ body { -webkit-tap-highlight-color: transparent; }
 .ptr-done svg { color: #ffc980; }
 .ptr.done i { opacity: 0 !important; }
 .ptr.done .ptr-done { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+/* no native bounce on the home screen, so the pull gesture is ours (iOS 16+) */
+.home { overscroll-behavior-y: none; }

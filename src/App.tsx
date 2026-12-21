@@ -92,6 +92,19 @@ function buildWeek(rows: EventRow[], today: Date): Day[] {
   return out;
 }
 
+// If a newer build was deployed, the page's HTML names a different script: load it (a fresh URL skips stale caches)
+async function checkNewVersion() {
+  try {
+    const mine = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src;
+    if (!mine || import.meta.env.DEV) return;
+    const html = await (await fetch(`${location.pathname}?v=${Date.now()}`, {cache: 'no-store'})).text();
+    const src = html.match(/<script[^>]+type="module"[^>]+src="([^"]+)"/)?.[1];
+    if (src && new URL(src, location.href).href !== mine) {
+      location.replace(`${location.pathname}?v=${Date.now()}${location.hash}`);
+    }
+  } catch { /* offline: keep the current version */ }
+}
+
 function readLang(): Lang {
   try {
     const s = localStorage.getItem('ca-lang');
@@ -129,11 +142,11 @@ export default function App() {
     if (!el || !sp) return;
     const TRIGGER = 64, HOLD = 56;
     const spokes = Array.from(sp.querySelectorAll('i'));
-    let g: {x: number; y: number; on: boolean; d: number} | null = null;
+    let g: {x: number; y: number; on: boolean; native: boolean; d: number} | null = null;
     let busy = false;
-    const place = (d: number, animate: boolean) => {
+    const place = (d: number, animate: boolean, moveScreen = true) => {
       el.style.transition = animate ? '' : 'none';
-      el.style.transform = d ? `translateY(${d}px)` : '';
+      el.style.transform = d && moveScreen ? `translateY(${d}px)` : '';
       const p = Math.min(1, d / TRIGGER);
       sp.style.transition = animate ? '' : 'none';
       sp.style.opacity = String(p);
@@ -142,15 +155,22 @@ export default function App() {
     };
     const start = (e: TouchEvent) => {
       if (busy || e.touches.length > 1 || el.scrollTop > 0 || el.classList.contains('behind')) { g = null; return; }
-      g = {x: e.touches[0].clientX, y: e.touches[0].clientY, on: false, d: 0};
+      g = {x: e.touches[0].clientX, y: e.touches[0].clientY, on: false, native: false, d: 0};
     };
     const move = (e: TouchEvent) => {
       if (!g) return;
       const dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
       if (!g.on) {
-        if (el.scrollTop > 0 || dy < 0 || Math.abs(dx) > Math.abs(dy)) { g = null; return; }
-        if (dy < 6) return;
+        if (el.scrollTop > 0 || dy <= 0 || Math.abs(dx) > Math.abs(dy)) { g = null; return; }
+        // claim the gesture on the very first downward move: once iOS starts its own scroll it ignores preventDefault
         g.on = true;
+        g.native = !e.cancelable;
+      }
+      if (g.native) {
+        // iOS already owns the gesture (it is rubber-banding): follow its overscroll instead of moving the screen
+        g.d = Math.max(g.d, -el.scrollTop);
+        place(Math.max(0, -el.scrollTop), false, false);
+        return;
       }
       e.preventDefault();
       const lin = Math.max(0, dy) * 0.55;
@@ -166,7 +186,7 @@ export default function App() {
       sp.classList.add('spinning');
       // at least ~1.2s of spinner, then a short "Updated", so even an instant reload is visibly a reload
       const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
-      Promise.all([reload().catch(() => {}), wait(1200)])
+      Promise.all([reload().catch(() => {}), checkNewVersion(), wait(1200)])
         .then(() => { sp.classList.remove('spinning'); sp.classList.add('done'); return wait(900); })
         .finally(() => {
           sp.classList.remove('spinning', 'done');
