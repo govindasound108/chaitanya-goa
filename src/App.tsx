@@ -92,10 +92,7 @@ type Day = {date: Date; items: EventRow[]};
 function eventsOn(rows: EventRow[], d: Date, withDaily: boolean) {
   return rows.filter(e => {
     if (e.type === 'One-time') return parseDmy(e.date)?.getTime() === d.getTime();
-    if (e.type === 'Weekly') {
-      const replaced = rows.some(o => o.type === 'One-time' && o.nameEn === e.nameEn && parseDmy(o.date)?.getTime() === d.getTime());
-      return !replaced && weekdays(e.days).includes(d.getDay());
-    }
+    if (e.type === 'Weekly') return weekdays(e.days).includes(d.getDay());
     return withDaily;
   }).sort((a, b) => a.start.localeCompare(b.start));
 }
@@ -125,12 +122,16 @@ async function checkNewVersion() {
 
 // Same event entered twice in the sheet shows once (the sheet is not changed):
 // 1) same name, type, days/date, start and place → one row;
-// 2) a one-time event at the same place and start as a weekly/daily programme on that day → the programme stands.
+// 2) a one-time event on a day when a weekly/daily programme runs, with the same place and start (blank counts as same)
+//    or the same name,
+//    is dropped: the regular programme always stands.
 const norm = (v: string) => v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const samePlace = (a: string, b: string) => {
   const x = norm(a), y = norm(b);
   return !!x && !!y && (x === y || x.includes(y) || y.includes(x));
 };
+// a blank time in the sheet doesn't contradict the programme's time
+const sameOrBlank = (a: string, b: string) => !b || a === b;
 function dedupe(rows: EventRow[]): EventRow[] {
   const seen = new Set<string>();
   const unique = rows.filter(e => {
@@ -143,7 +144,8 @@ function dedupe(rows: EventRow[]): EventRow[] {
     if (e.type !== 'One-time') return true;
     const d = parseDmy(e.date);
     if (!d) return true;
-    return !unique.some(o => o !== e && o.type !== 'One-time' && o.start === e.start && samePlace(o.place, e.place)
+    return !unique.some(o => o !== e && o.type !== 'One-time'
+      && ((sameOrBlank(o.start, e.start) && (!e.place || samePlace(o.place, e.place))) || norm(o.nameEn) === norm(e.nameEn))
       && (o.type === 'Daily' || weekdays(o.days).includes(d.getDay())));
   });
 }
