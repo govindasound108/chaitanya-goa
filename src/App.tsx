@@ -50,7 +50,14 @@ const weekdays = (days: string) =>
   days.split(/[,;/ ]+/).map(d => DAY_KEYS.indexOf(d.trim().slice(0, 3).toLowerCase())).filter(i => i >= 0);
 const pad = (n: number) => String(n).padStart(2, '0');
 const dmy = (d: Date) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-const time = (e: EventRow) => (e.end ? `${e.start}–${e.end}` : e.start);
+// The sheet keeps 24h "19:00"; English shows it the Indian way, "7:00 PM", Russian keeps 19:00
+const clock = (hm: string, l: Lang) => {
+  const m = hm.match(/^(\d{2}):(\d{2})$/);
+  if (!m || l === 'ru') return hm;
+  const h = +m[1];
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
+};
+const time = (e: EventRow, l: Lang) => (e.end ? `${clock(e.start, l)} – ${clock(e.end, l)}` : clock(e.start, l));
 const name = (e: EventRow, l: Lang) => (l === 'ru' && e.nameRu) || e.nameEn;
 const desc = (e: EventRow, l: Lang) => (l === 'ru' && e.descRu) || e.descEn;
 
@@ -60,17 +67,17 @@ function weekdayName(d: Date, l: Lang, style: 'long' | 'short' = 'long') {
 }
 
 function scheduleText(e: EventRow, l: Lang) {
-  if (e.type === 'Daily') return `${T[l].daily} · ${time(e)}`;
+  if (e.type === 'Daily') return `${T[l].daily} · ${time(e, l)}`;
   if (e.type === 'One-time') {
     const d = parseDmy(e.date);
-    return d ? `${weekdayName(d, l)}, ${dmy(d)} · ${time(e)}` : time(e);
+    return d ? `${weekdayName(d, l)}, ${dmy(d)} · ${time(e, l)}` : time(e, l);
   }
   const ref = new Date(2026, 0, 4); // a Sunday
   const names = weekdays(e.days).map(i => {
     const d = new Date(ref); d.setDate(ref.getDate() + i);
     return weekdayName(d, l, 'short');
   });
-  return `${names.join(', ')} · ${time(e)}`;
+  return `${names.join(', ')} · ${time(e, l)}`;
 }
 
 type Day = {date: Date; items: EventRow[]};
@@ -289,7 +296,7 @@ export default function App() {
       key={key ?? e.nameEn + e.type + e.start}
       label={<Text weight="medium">{name(e, lang)}</Text>}
       description={<Text type="supporting" color="secondary">{e.place}</Text>}
-      startContent={<Text weight="medium" hasTabularNumbers className="time">{e.start}</Text>}
+      startContent={<Text weight="medium" hasTabularNumbers className={lang === 'en' ? 'time ampm' : 'time'}>{clock(e.start, lang)}</Text>}
       endContent={<Icon icon={ChevronRightIcon} size="sm" color="secondary" />}
       onClick={() => setOpen({e, date})}
     />
@@ -456,7 +463,7 @@ export default function App() {
                 <Icon icon={ClockIcon} size="sm" color="accent" />
                 <Text hasTabularNumbers>
                   {open.date && open.e.type !== 'Daily'
-                    ? `${weekdayName(open.date, lang)}, ${dmy(open.date)} · ${time(open.e)}`
+                    ? `${weekdayName(open.date, lang)}, ${dmy(open.date)} · ${time(open.e, lang)}`
                     : scheduleText(open.e, lang)}
                 </Text>
               </HStack>
