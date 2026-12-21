@@ -72,12 +72,19 @@ function scheduleText(e: EventRow, l: Lang) {
     const d = parseDmy(e.date);
     return d ? `${weekdayName(d, l)}, ${dmy(d)} · ${time(e, l)}` : time(e, l);
   }
-  const ref = new Date(2026, 0, 4); // a Sunday
-  const names = weekdays(e.days).map(i => {
-    const d = new Date(ref); d.setDate(ref.getDate() + i);
-    return weekdayName(d, l, 'short');
-  });
-  return `${names.join(', ')} · ${time(e, l)}`;
+  return `${weeklyDays(e.days, l)} · ${time(e, l)}`;
+}
+
+// "Every Sunday", "Every Monday and Thursday" / "По воскресеньям", "По понедельникам и четвергам"
+const EN_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const RU_DAYS = ['воскресеньям', 'понедельникам', 'вторникам', 'средам', 'четвергам', 'пятницам', 'субботам'];
+function weeklyDays(days: string, l: Lang) {
+  // Monday first, as calendars in Goa and Russia start the week
+  const idx = [...new Set(weekdays(days))].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+  if (idx.length === 7) return T[l].daily;
+  const and = l === 'ru' ? ' и ' : ' and ';
+  const list = (n: string[]) => (n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')}${and}${n[n.length - 1]}`);
+  return l === 'ru' ? `По ${list(idx.map(i => RU_DAYS[i]))}` : `Every ${list(idx.map(i => EN_DAYS[i]))}`;
 }
 
 type Day = {date: Date; items: EventRow[]};
@@ -462,11 +469,17 @@ export default function App() {
               <HStack gap={2} align="center">
                 <Icon icon={ClockIcon} size="sm" color="accent" />
                 <Text hasTabularNumbers>
-                  {open.date && open.e.type !== 'Daily'
+                  {open.date && open.e.type === 'One-time'
                     ? `${weekdayName(open.date, lang)}, ${dmy(open.date)} · ${time(open.e, lang)}`
                     : scheduleText(open.e, lang)}
                 </Text>
               </HStack>
+              {open.date && open.e.type === 'Weekly' && (
+                <HStack gap={2} align="center">
+                  <Icon icon={CalendarDaysIcon} size="sm" color="accent" />
+                  <Text hasTabularNumbers>{weekdayName(open.date, lang)}, {dmy(open.date)}</Text>
+                </HStack>
+              )}
               {open.e.place && (
                 <HStack gap={2} align="center">
                   <Icon icon={MapPinIcon} size="sm" color="accent" />
