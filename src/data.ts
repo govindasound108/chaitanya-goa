@@ -12,7 +12,7 @@ export type EventRow = {
   descEn: string; descRu: string;
   type: 'Daily' | 'Weekly' | 'One-time';
   days: string;   // Weekly: "Tue, Fri"
-  date: string;   // One-time: DD/MM/YYYY
+  date: string;   // DD/MM/YYYY. One-time: the day; Daily: first day (optional)
   start: string;  // 17:00
   end: string;    // 18:30 (optional)
   place: string;

@@ -46,6 +46,8 @@ function parseDmy(s: string): Date | null {
   const m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
   return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null;
 }
+// A Date on a daily event is its first day; without one it is always on
+const dailyStarted = (e: EventRow, d: Date) => (parseDmy(e.date)?.getTime() ?? -Infinity) <= d.getTime();
 const weekdays = (days: string) =>
   days.split(/[,;/ ]+/).map(d => DAY_KEYS.indexOf(d.trim().slice(0, 3).toLowerCase())).filter(i => i >= 0);
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -148,7 +150,7 @@ function dedupe(rows: EventRow[]): EventRow[] {
     return !unique.some(o => o !== e && o.type !== 'One-time'
       && (!o.lang || !e.lang || o.lang === e.lang)
       && ((sameOrBlank(o.start, e.start) && (!e.place || samePlace(o.place, e.place))) || norm(o.nameEn) === norm(e.nameEn))
-      && (o.type === 'Daily' || weekdays(o.days).includes(d.getDay())));
+      && (o.type === 'Daily' ? dailyStarted(o, d) : weekdays(o.days).includes(d.getDay())));
   });
 }
 
@@ -187,7 +189,11 @@ export default function App() {
   // One-time events disappear the day after their date (they stay in the sheet); today's stay all day
   // Events with a Language in the sheet show only in that version. This runs after dedupe, so a one-time copy of
   // a programme split into two language groups stays hidden in both versions.
-  const rows = dedupe(allRows).filter(e => !e.lang || e.lang === lang).filter(e => e.type !== 'One-time' || (parseDmy(e.date)?.getTime() ?? Infinity) >= today.getTime());
+  const rows = dedupe(allRows).filter(e => {
+    if (e.lang && e.lang !== lang) return false;
+    if (e.type === 'One-time') return (parseDmy(e.date)?.getTime() ?? Infinity) >= today.getTime();
+    return e.type !== 'Daily' || dailyStarted(e, today);
+  });
 
   // Pull to refresh on the home screen: pull down from the top, the screen follows the finger,
   // an iOS-style spinner appears above it; past the threshold it reloads the sheet without reloading the page.

@@ -14,7 +14,7 @@ To connect the sheet (one time):
 2. Copy the link and paste it into `SHEET_CSV_URL` in [`src/data.ts`](src/data.ts) (the line marked `CONFIG`).
 3. Commit to `main`. GitHub Actions rebuilds and republishes the page.
 
-Sheet columns: Name EN, Name RU, Description EN, Description RU, Type (Daily / Weekly / One-time), Days, Date (DD/MM/YYYY), Start, End, Place, Maps link, Active (Yes/No), Language (English / Russian = shown only in that version of the page, empty = both).
+Sheet columns: Name EN, Name RU, Description EN, Description RU, Type (Daily / Weekly / One-time), Days, Date (DD/MM/YYYY; the day of a One-time event, or the optional first day of a Daily one), Start, End, Place, Maps link, Active (Yes/No), Language (English / Russian = shown only in that version of the page, empty = both).
 
 ## Other settings
 
