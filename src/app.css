@@ -155,3 +155,6 @@ body { -webkit-tap-highlight-color: transparent; }
 /* no native bounce on the home screen, so the pull gesture is ours (iOS 16+) */
 .home { overscroll-behavior-y: none; }
 .time.ampm { min-width: 4.6em; }
+
+/* Line breaks typed in the sheet stay line breaks */
+.event-desc { white-space: pre-line; }

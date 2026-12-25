@@ -518,7 +518,7 @@ export default function App() {
                 </HStack>
               )}
             </VStack>
-            <Text textWrap="pretty" color="secondary">{desc(open.e, lang)}</Text>
+            <Text textWrap="pretty" color="secondary" className="event-desc">{desc(open.e, lang)}</Text>
             {open.e.maps
               ? <Button variant="primary" size="lg" width="100%" label={t.openMap} href={open.e.maps} target="_blank" rel="noopener" icon={<Icon icon={MapPinIcon} />} />
               : <Button variant="primary" size="lg" width="100%" label={t.whatsapp} href={WHATSAPP_URL} target="_blank" rel="noopener" icon={<Icon icon={WhatsAppIcon} />} />}
