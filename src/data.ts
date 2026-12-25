@@ -18,6 +18,7 @@ export type EventRow = {
   place: string;
   maps: string;
   active: boolean;
+  lang: '' | 'en' | 'ru'; // shown only in this version of the page; '' = both
 };
 
 // Column headers expected in the sheet (row 1), in any order
@@ -26,7 +27,7 @@ const COLS: Record<string, keyof EventRow> = {
   'description en': 'descEn', 'description ru': 'descRu',
   'type': 'type', 'days': 'days', 'date': 'date',
   'start': 'start', 'end': 'end', 'place': 'place',
-  'maps link': 'maps', 'active': 'active',
+  'maps link': 'maps', 'active': 'active', 'language': 'lang',
 };
 
 function parseCsv(text: string): string[][] {
@@ -67,6 +68,7 @@ export function rowsFromCsv(text: string): EventRow[] {
     keys.forEach((k, i) => { if (k) r[k] = clean(cells[i]); });
     r.start = hhmm(r.start || ''); r.end = hhmm(r.end || '');
     const t = (r.type || '').toLowerCase();
+    const l = (r.lang || '').toLowerCase();
     return {
       nameEn: r.nameEn || '', nameRu: r.nameRu || '',
       descEn: r.descEn || '', descRu: r.descRu || '',
@@ -74,6 +76,7 @@ export function rowsFromCsv(text: string): EventRow[] {
       days: r.days || '', date: r.date || '', start: r.start || '', end: r.end || '',
       place: r.place || '', maps: /^https:\/\//.test(r.maps || '') ? r.maps : '',
       active: !/^(no|false|0|n)$/i.test(r.active || 'yes'),
+      lang: /^(en|english)\b/.test(l) ? 'en' : /^(ru|russian)\b/.test(l) ? 'ru' : '',
     } as EventRow;
   }).filter(e => e.active && e.nameEn);
 }
@@ -92,5 +95,5 @@ export async function loadEvents(): Promise<{rows: EventRow[]; isSample: boolean
 }
 
 // Empty until the real programme is added to the Google Sheet (row 1 = the column names above)
-export const SAMPLE_CSV = `Name EN,Name RU,Description EN,Description RU,Type,Days,Date,Start,End,Place,Maps link,Active
+export const SAMPLE_CSV = `Name EN,Name RU,Description EN,Description RU,Type,Days,Date,Start,End,Place,Maps link,Active,Language
 `;

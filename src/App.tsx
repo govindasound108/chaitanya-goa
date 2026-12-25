@@ -125,6 +125,7 @@ async function checkNewVersion() {
 // 2) a one-time event on a day when a weekly/daily programme runs, with the same place and start (blank counts as same)
 //    or the same name,
 //    is dropped: the regular programme always stands.
+// Rows for different languages (one English, one Russian) are never duplicates of each other.
 const norm = (v: string) => v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const samePlace = (a: string, b: string) => {
   const x = norm(a), y = norm(b);
@@ -136,7 +137,7 @@ function dedupe(rows: EventRow[]): EventRow[] {
   const seen = new Set<string>();
   const unique = rows.filter(e => {
     const days = weekdays(e.days).sort().join();
-    const k = [norm(e.nameEn), e.type, days, parseDmy(e.date)?.getTime() ?? e.date, e.start, norm(e.place)].join('|');
+    const k = [norm(e.nameEn), e.type, days, parseDmy(e.date)?.getTime() ?? e.date, e.start, norm(e.place), e.lang].join('|');
     if (seen.has(k)) return false;
     seen.add(k); return true;
   });
@@ -145,6 +146,7 @@ function dedupe(rows: EventRow[]): EventRow[] {
     const d = parseDmy(e.date);
     if (!d) return true;
     return !unique.some(o => o !== e && o.type !== 'One-time'
+      && (!o.lang || !e.lang || o.lang === e.lang)
       && ((sameOrBlank(o.start, e.start) && (!e.place || samePlace(o.place, e.place))) || norm(o.nameEn) === norm(e.nameEn))
       && (o.type === 'Daily' || weekdays(o.days).includes(d.getDay())));
   });
@@ -183,7 +185,9 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', on);
   }, []);
   // One-time events disappear the day after their date (they stay in the sheet); today's stay all day
-  const rows = dedupe(allRows).filter(e => e.type !== 'One-time' || (parseDmy(e.date)?.getTime() ?? Infinity) >= today.getTime());
+  // Events with a Language in the sheet show only in that version. This runs after dedupe, so a one-time copy of
+  // a programme split into two language groups stays hidden in both versions.
+  const rows = dedupe(allRows).filter(e => !e.lang || e.lang === lang).filter(e => e.type !== 'One-time' || (parseDmy(e.date)?.getTime() ?? Infinity) >= today.getTime());
 
   // Pull to refresh on the home screen: pull down from the top, the screen follows the finger,
   // an iOS-style spinner appears above it; past the threshold it reloads the sheet without reloading the page.
