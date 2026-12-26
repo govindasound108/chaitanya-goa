@@ -391,3 +391,8 @@ html, body { background: #c08446; }
 .often, .week-event small.often { font-size: 15px !important; font-weight: 600 !important; color: var(--color-text-primary) !important; }
 .when > svg, .when > span:first-child { margin-block-start: 3px; }
 .home .sessions b { color: #6e2d04; }
+
+/* The map pin before a place: as tall as the text, level with its first line */
+.place { display: inline-flex; align-items: flex-start; gap: 4px; }
+.place svg { flex: none; width: 1.15em; height: 1.15em; margin-block-start: 0.12em; color: var(--color-text-accent); }
+.week-event .place { flex: none; font-size: inherit; font-weight: inherit; }

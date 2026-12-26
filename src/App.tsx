@@ -24,6 +24,7 @@ import {
 } from '@heroicons/react/24/outline';
 import {loadEvents, type EventRow} from './data';
 import {addDays, clock, dailyStarted, desc, dmy, eventsOn, goaMinutes, goaToday, isOver, joinLanguages, name, repeatText, parseDmy, scheduleText, time, weekdayName, weekdays} from './events';
+import Place from './Place';
 import Schedule from './Schedule';
 import Sessions from './Sessions';
 import {glassPanes} from './glass';
@@ -338,7 +339,7 @@ export default function App() {
       description={
         <VStack gap={0.5}>
           {e.sessions && <Sessions of={e} lang={lang} />}
-          <Text type="supporting" color="secondary">{e.place}</Text>
+          {e.place && <Text type="supporting" color="secondary"><Place of={e.place} /></Text>}
         </VStack>
       }
       startContent={!e.sessions && <Text weight="medium" hasTabularNumbers className={lang === 'en' ? 'time ampm' : 'time'}>{clock(e.start, lang)}</Text>}
