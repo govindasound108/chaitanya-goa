@@ -37,18 +37,20 @@ const WhatsAppIcon: SvgIcon = props => (
 
 type View = 'home' | 'schedule' | 'contacts' | 'about';
 const VIEWS: View[] = ['schedule', 'contacts', 'about'];
-// If a newer build was deployed, the page's HTML names a different script: load it (a fresh URL skips stale caches)
-async function checkNewVersion() {
-  try {
-    const mine = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src;
-    if (!mine || import.meta.env.DEV) return;
-    const html = await (await fetch(`${location.pathname}?v=${Date.now()}`, {cache: 'no-store'})).text();
-    const src = html.match(/<script[^>]+type="module"[^>]+src="([^"]+)"/)?.[1];
-    if (src && new URL(src, location.href).href !== mine) {
-      location.replace(`${location.pathname}?v=${Date.now()}${location.hash}`);
-    }
-  } catch { /* offline: keep the current version */ }
+// If a newer build was deployed, the page's HTML names a different script: gives the fresh URL that loads it
+// (it skips stale caches), or null when this is the latest version. Throws when offline.
+async function newVersionUrl(): Promise<string | null> {
+  const mine = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src;
+  if (!mine || import.meta.env.DEV) return null;
+  const res = await fetch(`${location.pathname}?v=${Date.now()}`, {cache: 'no-store'});
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const src = (await res.text()).match(/<script[^>]+type="module"[^>]+src="([^"]+)"/)?.[1];
+  return src && new URL(src, location.href).href !== mine ? `${location.pathname}?v=${Date.now()}${location.hash}` : null;
 }
+// What pulling to refresh found, and how long the message stays (ms)
+type Pull = 'same' | 'changed' | 'failed' | 'newVersion' | 'installed';
+const PULL_STAYS: Record<Pull, number> = {same: 1500, changed: 1500, failed: 2600, newVersion: 1500, installed: 2200};
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 // Same event entered twice in the sheet shows once (the sheet is not changed):
 // 1) same name, type, days/date, start and place → one row;
@@ -101,7 +103,8 @@ export default function App() {
   const [allRows, setRows] = useState<EventRow[]>([]);
   const [isSample, setIsSample] = useState(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [refreshed, setRefreshed] = useState(true);
+  const [pull, setPull] = useState<Pull>('same');
+  const lastRows = useRef('');
   const [view, setView] = useState<View>(readView);
   // counts openings of Schedule, so that it always opens on today
   const [visit, setVisit] = useState(0);
@@ -117,7 +120,10 @@ export default function App() {
     if (r.ok) { setRows(r.rows); setIsSample(r.isSample); setStatus('ready'); }
     else setStatus(s => (s === 'ready' ? s : 'error'));
     setToday(goaToday()); setNow(goaMinutes());
-    return r.ok;
+    if (!r.ok) return 'failed';
+    const before = lastRows.current;
+    lastRows.current = JSON.stringify(r.rows);
+    return before === lastRows.current ? 'same' : 'changed';
   }, []);
   useEffect(() => { reload(); }, [reload]);
   // back online after a failed load: try again without being asked
@@ -200,16 +206,33 @@ export default function App() {
       busy = true;
       place(HOLD, true);
       sp.classList.add('spinning');
-      // at least ~1.2s of spinner, then a short "Updated", so even an instant reload is visibly a reload
-      const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
-      Promise.all([reload().then(setRefreshed), checkNewVersion(), wait(1200)])
-        .then(() => { sp.classList.remove('spinning'); sp.classList.add('done'); return wait(900); })
-        .finally(() => {
-          sp.classList.remove('spinning', 'done');
-          place(0, true);
-          busy = false;
-        });
+      // at least ~1.2s of spinner, then a short message, so even an instant reload is visibly a reload
+      const version = newVersionUrl().then(url => ({url, ok: true}), () => ({url: null, ok: false}));
+      Promise.all([reload(), version, wait(1200)]).then(async ([events, v]) => {
+        const found: Pull = v.url ? 'newVersion' : events === 'failed' || !v.ok ? 'failed' : events;
+        await say(found);
+        if (v.url) {
+          try { sessionStorage.setItem('ca-installed', '1'); } catch { /* storage off */ }
+          location.replace(v.url); // the message stays until the new page arrives
+          return;
+        }
+        rest();
+      });
     };
+    const say = (what: Pull) => {
+      setPull(what);
+      sp.classList.remove('spinning'); sp.classList.add('done');
+      return wait(PULL_STAYS[what]);
+    };
+    const rest = () => {
+      sp.classList.remove('spinning', 'done');
+      place(0, true);
+      busy = false;
+    };
+    // the page has just reloaded into a new version
+    let installed = false;
+    try { installed = !!sessionStorage.getItem('ca-installed'); sessionStorage.removeItem('ca-installed'); } catch { /* storage off */ }
+    if (installed) { busy = true; place(HOLD, true); say('installed').then(rest); }
     el.addEventListener('touchstart', start, {passive: true});
     el.addEventListener('touchmove', move, {passive: false});
     el.addEventListener('touchend', end);
@@ -341,7 +364,7 @@ export default function App() {
       <span className="shade" aria-hidden />
       <span className="ptr" ref={spinRef} aria-hidden>
         {Array.from({length: 8}, (_, i) => <i key={i} style={{'--i': i} as React.CSSProperties} />)}
-        <b className="ptr-done">{refreshed && <Icon icon={CheckIcon} size="sm" />}{refreshed ? t.updated : t.notUpdated}</b>
+        <b className="ptr-done">{pull !== 'failed' && pull !== 'newVersion' && <Icon icon={CheckIcon} size="sm" />}{t.pull[pull]}</b>
       </span>
 
       {/* Home */}
