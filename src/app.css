@@ -302,3 +302,29 @@ body { -webkit-tap-highlight-color: transparent; }
 }
 /* the home leaves quickly, so that its text doesn't show through the glass of the arriving page */
 .home.behind { opacity: 0; transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 160ms ease, visibility 0s linear 420ms; }
+
+/* Home in golden light: the photo stays vivid, below it the page is warm gold and the glass is cream with dark text */
+html, body { background: #c08446; }
+.bg-mirror { filter: brightness(0.85) saturate(1.25); opacity: 0.5; }
+.intro::before { inset: -80px -36px -26px; background: radial-gradient(ellipse closest-side at 45% 58%, rgba(50,22,6,0.66) 0%, rgba(50,22,6,0.46) 55%, rgba(50,22,6,0) 100%); }
+.home .glass {
+  --color-text-primary: #2a1508; --color-text-secondary: #4f321c; --color-text-accent: #8a3c08;
+  --color-icon-secondary: #7a4a22; --color-border: rgba(90,44,10,0.18);
+  --tint: 255,240,218; --a: 0.56;
+  background: linear-gradient(165deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.08) 60%), rgba(var(--tint), var(--a));
+  border-color: rgba(255,250,240,0.75);
+  box-shadow: 0 6px 20px rgba(140,70,10,0.16);
+  color: #2a1508;
+}
+.home .tint-schedule { --tint: 255,196,112; --a: 0.9; }
+.home .tint-contacts { --tint: 255,214,186; --a: 0.56; }
+.home .tint-wa { --tint: 196,232,190; --a: 0.56; }
+.home .tint-about { --tint: 255,240,218; --a: 0.56; }
+.home .today-card { --tint: 255,240,218; --a: 0.74; }
+.home .tile:active { background: rgba(var(--tint), 0.95); }
+.home .glass [class*="list-item"], .home .glass li { color: #2a1508; }
+.home .tile-label, .home .tile-sub { color: #2a1508 !important; text-shadow: none; }
+.home .tile-sub { opacity: 1; }
+.home .time { color: #8a3c08 !important; }
+.home .tile-icon { background: rgba(255,246,230,0.6); color: #96430a; border-color: rgba(255,255,255,0.7); }
+.home .tint-schedule .tile-icon { background: #2a1508; color: #ffdca0; }
