@@ -1,21 +1,21 @@
 /* Frame of the web app: photo behind, frosted glass in front. Components and tokens do the rest. */
-:root { color-scheme: light; }
+:root { color-scheme: light; --photo: min(100vw, 520px); }
 html, body { background: #4b2d1a; overscroll-behavior: none; width: 100%; overflow-x: hidden; touch-action: pan-y; }
 body { -webkit-tap-highlight-color: transparent; }
 
 /* The whole photo, edge to edge in the app column; its bottom fades into the page colour */
 .bg {
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 0;
-  width: min(100%, 520px); height: auto; aspect-ratio: 4 / 5;
+  width: var(--photo); max-width: none; height: auto; aspect-ratio: 4 / 5;
   /* pink flag (15% down the photo) lands at the height of the EN/RU toggle; full width stays visible */
-  top: calc(env(safe-area-inset-top) - 32px - 0.1906 * min(100vw, 520px));
+  top: calc(env(safe-area-inset-top) - 32px - 0.1906 * var(--photo));
   -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
 }
 /* The photo goes on behind the tiles, mirrored and darker, so that their glass has something to show */
 .bg-mirror {
   transform: translateX(-50%) scaleY(-1);
-  top: calc(env(safe-area-inset-top) - 32px + 0.7194 * min(100vw, 520px));
+  top: calc(env(safe-area-inset-top) - 32px + 0.7194 * var(--photo));
   filter: brightness(0.48) saturate(1.2);
   -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 22%, #000 72%, transparent 100%);
   mask-image: linear-gradient(to top, transparent 0%, #000 22%, #000 72%, transparent 100%);
@@ -363,4 +363,24 @@ html, body { background: #c08446; }
   .upright { display: flex; position: fixed; inset: 0; z-index: 10; padding: 24px; background: #4b2d1a; color: #fff; }
   .upright, .upright * { visibility: visible !important; }
   .upright-text { color: #fff !important; font-size: 20px !important; text-align: center; }
+}
+
+/* Computers and tablets: the photo is a little wider than the column, its sides fade away, and behind it
+   the same photo, stretched and blurred, carries its colours to the edges of the window */
+.bg-wide { display: none; }
+@media (min-width: 700px) {
+  :root { --photo: 660px; }
+  .bg {
+    --down: linear-gradient(to bottom, #000 62%, transparent 100%);
+    --sides: linear-gradient(to right, transparent 0%, #000 28%, #000 72%, transparent 100%);
+    -webkit-mask-image: var(--down), var(--sides); mask-image: var(--down), var(--sides);
+    -webkit-mask-composite: source-in; mask-composite: intersect;
+  }
+  .bg-mirror { --down: linear-gradient(to top, transparent 0%, #000 22%, #000 72%, transparent 100%); }
+  .bg-wide { display: block; position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .bg-wide .bg {
+    position: absolute; width: calc(100% + 400px); height: calc(1.25 * var(--photo)); aspect-ratio: auto;
+    filter: blur(90px) saturate(1.1); -webkit-mask-image: var(--down); mask-image: var(--down);
+  }
+  .bg-wide .bg-mirror { filter: blur(90px) brightness(0.85) saturate(1.25); }
 }

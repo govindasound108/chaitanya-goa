@@ -360,6 +360,10 @@ export default function App() {
 
   return (
     <>
+      <div className="bg-wide" aria-hidden>
+        <img className="bg" src={hero} alt="" />
+        <img className="bg bg-mirror" src={hero} alt="" />
+      </div>
       <img className="bg" src={hero} alt="" aria-hidden />
       <img className="bg bg-mirror" src={hero} alt="" aria-hidden />
       <span className="shade" aria-hidden />
