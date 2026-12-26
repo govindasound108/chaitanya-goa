@@ -161,8 +161,10 @@ body { -webkit-tap-highlight-color: transparent; }
 .ptr-done svg { color: #ffc980; }
 .ptr.done i { opacity: 0 !important; }
 .ptr.done .ptr-done { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-/* no native bounce on the home screen, so the pull gesture is ours (iOS 16+) */
-.home { overscroll-behavior-y: none; }
+/* the home gives at both ends like any iPhone screen; at the top the pull gesture claims it first */
+.home { overscroll-behavior-y: contain; }
+/* room below the last card, so that it can be scrolled up to the middle of the screen */
+.home-body { padding-bottom: 24vh; }
 .time.ampm { min-width: 4.6em; }
 
 /* Line breaks typed in the sheet stay line breaks */
@@ -262,3 +264,41 @@ body { -webkit-tap-highlight-color: transparent; }
 .home .tint-schedule .tile-label, .home .tint-schedule .tile-sub { color: #2a1508 !important; text-shadow: none; }
 .home .tint-schedule .tile-sub { opacity: 1; }
 .home .tint-schedule .tile-icon { background: #2a1508; color: #ffdca0; border-color: transparent; }
+
+/* Inner screens: the home's photo in full golden light, with clear cream glass and saffron */
+.page, dialog:has(> .astryx-bottom-sheet) {
+  --color-text-primary: #2a1508; --color-text-secondary: #5a3a22; --color-text-accent: #96430a;
+  --color-icon-primary: #2a1508; --color-icon-secondary: #7a4a22; --color-icon-accent: #b4560f; --color-border: rgba(90,44,10,0.16);
+  --color-accent: #eda04a; --color-on-accent: #2a1508; --color-neutral: rgba(150,80,20,0.14);
+  --color-background-surface: #fff6e8;
+  color: #2a1508;
+}
+.page {
+  background: linear-gradient(to bottom, rgba(255,214,154,0.5) 0%, rgba(255,226,186,0.76) 38%, rgba(255,224,182,0.93) 100%);
+  -webkit-backdrop-filter: blur(3px) saturate(150%) brightness(1.12); backdrop-filter: blur(3px) saturate(150%) brightness(1.12);
+}
+.page .nav { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* what scrolls under the Home button fades away instead of showing through it */
+.page .nav::before {
+  content: ""; position: absolute; inset: 0 0 -14px; z-index: -1; pointer-events: none;
+  background: rgba(253,216,162,0.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+.page .back { background: rgba(255,248,236,0.7); border: 1px solid rgba(255,255,255,0.8); border-radius: 999px; padding: 0 16px 0 10px; margin-inline-start: 8px; color: #2a1508; }
+.page .glass {
+  background: linear-gradient(165deg, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0.2) 60%), rgba(255,247,234,0.6);
+  border: 1px solid rgba(255,255,255,0.85);
+  box-shadow: 0 6px 20px rgba(140,70,10,0.12);
+}
+.page .note { padding: 16px; }
+/* the every-day programme keeps its own colour */
+.page .every-day { background: linear-gradient(165deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 60%), rgba(250,184,92,0.85); }
+.modes [role="radiogroup"] { background: rgba(150,80,20,0.18); }
+.strip [aria-pressed="true"], .month [aria-pressed="true"] { --dot: #7a3608; background: #eda04a; color: #2a1508; }
+.strip [aria-pressed="true"] span { color: #2a1508; }
+.week-day + .week-day { border-top-color: rgba(90,44,10,0.14); }
+@media (prefers-reduced-transparency: reduce) {
+  .page { background: #ffe6c2; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* the home leaves quickly, so that its text doesn't show through the glass of the arriving page */
+.home.behind { opacity: 0; transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 160ms ease, visibility 0s linear 420ms; }
