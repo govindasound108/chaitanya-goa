@@ -267,26 +267,26 @@ body { -webkit-tap-highlight-color: transparent; }
 
 /* Inner screens: the same photo, dark glass and light text as the home, so that it reads as one app */
 .page {
-  --color-text-primary: #fff8ef; --color-text-secondary: rgba(255,248,239,0.8); --color-text-accent: #ffc980;
+  --color-text-primary: #fff8ef; --color-text-secondary: rgba(255,248,239,0.9); --color-text-accent: #ffd9a0;
   --color-icon-primary: #fff8ef; --color-icon-secondary: rgba(255,248,239,0.7); --color-border: rgba(255,248,239,0.16);
   --color-accent: #f3d3a0; --color-on-accent: #2a1508; --color-neutral: rgba(255,248,239,0.18);
   color: #fff8ef;
-  background: linear-gradient(to bottom, rgba(34,18,9,0.4) 0%, rgba(34,18,9,0.62) 40%, rgba(34,18,9,0.72) 100%);
-  -webkit-backdrop-filter: blur(3px) saturate(120%); backdrop-filter: blur(3px) saturate(120%);
+  background: linear-gradient(to bottom, rgba(176,96,34,0.5) 0%, rgba(158,84,34,0.68) 45%, rgba(150,78,36,0.84) 100%);
+  -webkit-backdrop-filter: blur(3px) saturate(125%); backdrop-filter: blur(3px) saturate(125%);
 }
 .page .nav { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* what scrolls under the Home button fades away instead of showing through it */
 .page .nav::before {
   content: ""; position: absolute; inset: 0 0 -14px; z-index: -1; pointer-events: none;
-  background: rgba(44,25,14,0.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  background: rgba(150,82,34,0.8); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent);
 }
-.page .back { background: rgba(48,24,10,0.5); border: 1px solid rgba(255,248,239,0.24); border-radius: 999px; padding: 0 16px 0 10px; margin-inline-start: 8px; color: #fff8ef; }
+.page .back { background: rgba(96,48,16,0.45); border: 1px solid rgba(255,248,239,0.24); border-radius: 999px; padding: 0 16px 0 10px; margin-inline-start: 8px; color: #fff8ef; }
 .page-title { text-shadow: 0 1px 3px rgba(0,0,0,0.35), 0 2px 18px rgba(0,0,0,0.5); }
 .page .glass {
   background:
     linear-gradient(165deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.03) 38%, rgba(255,255,255,0) 100%),
-    rgba(56,30,14,0.56);
+    rgba(104,52,20,0.6);
   border: 1px solid rgba(255,248,239,0.26);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), 0 8px 24px rgba(14,6,2,0.22);
 }
@@ -295,10 +295,10 @@ body { -webkit-tap-highlight-color: transparent; }
 .page .every-day {
   background:
     linear-gradient(165deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.03) 45%, rgba(255,255,255,0) 100%),
-    rgba(150,92,30,0.72);
+    rgba(226,150,52,0.9);
   border-color: rgba(255,214,150,0.5);
 }
-.page .every-day { --color-text-accent: #ffe0ad; --color-text-secondary: rgba(255,248,239,0.92); }
+.page .every-day { --color-text-primary: #2a1508; --color-text-secondary: #4a2810; --color-text-accent: #5a2c06; --color-icon-secondary: #5a2c06; color: #2a1508; }
 .modes [role="radiogroup"] { background: rgba(255,255,255,0.2); }
 .modes [role="radio"] { color: #fff8ef; }
 .modes [role="radio"][aria-checked="true"] { color: #1f1510; }
@@ -308,13 +308,13 @@ body { -webkit-tap-highlight-color: transparent; }
 
 /* The sheet of a meeting: the same dark tone, solid so that the text reads */
 dialog:has(> .astryx-bottom-sheet) {
-  --color-text-primary: #fff8ef; --color-text-secondary: rgba(255,248,239,0.82); --color-text-accent: #ffc980;
-  --color-icon-accent: #ffc980; --color-background-surface: #3b2214; --color-border: rgba(255,248,239,0.16);
+  --color-text-primary: #fff8ef; --color-text-secondary: rgba(255,248,239,0.9); --color-text-accent: #ffd9a0;
+  --color-icon-accent: #ffd9a0; --color-background-surface: #7a4320; --color-border: rgba(255,248,239,0.16);
   --color-accent: #f3d3a0; --color-on-accent: #2a1508; --color-neutral: rgba(255,248,239,0.16);
   color: #fff8ef;
 }
 @media (prefers-reduced-transparency: reduce) {
-  .page { background: #3b2214; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .page { background: #8a4c22; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 /* the home leaves quickly, so that its text doesn't show through the glass of the arriving page */
 .home.behind { opacity: 0; transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 160ms ease, visibility 0s linear 420ms; }
