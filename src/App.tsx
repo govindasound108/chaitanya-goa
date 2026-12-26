@@ -17,12 +17,13 @@ import {
   ClockIcon,
   MapPinIcon,
   CalendarDaysIcon,
-  UserGroupIcon,
   ChatBubbleLeftRightIcon,
   PaperAirplaneIcon,
   CheckIcon,
 } from '@heroicons/react/24/outline';
 import {loadEvents, type EventRow} from './data';
+import {clock, dailyStarted, desc, dmy, eventsOn, goaToday, name, parseDmy, scheduleText, time, weekdayName, weekdays} from './events';
+import Schedule from './Schedule';
 import {T, type Lang, WHATSAPP_URL, WHATSAPP_PERSON_URL, TELEGRAM_URL} from './i18n';
 import hero from './assets/img/kirtan.jpg';
 import mark from './assets/img/mark.svg';
@@ -33,86 +34,8 @@ const WhatsAppIcon: SvgIcon = props => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden {...props}><path d={WA_PATH} /></svg>
 );
 
-type View = 'home' | 'week' | 'programmes' | 'contacts' | 'about';
-const VIEWS: View[] = ['week', 'programmes', 'contacts', 'about'];
-const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-
-// "Today" is always the date in Goa (India time), wherever the phone's clock is set
-const goaToday = () => {
-  const [y, m, d] = new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Kolkata'}).split('-').map(Number);
-  return y && m && d ? new Date(y, m - 1, d) : new Date(new Date().setHours(0, 0, 0, 0));
-};
-function parseDmy(s: string): Date | null {
-  const m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
-  return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null;
-}
-// A Date on a daily event is its first day; without one it is always on
-const dailyStarted = (e: EventRow, d: Date) => (parseDmy(e.date)?.getTime() ?? -Infinity) <= d.getTime();
-const weekdays = (days: string) =>
-  days.split(/[,;/ ]+/).map(d => DAY_KEYS.indexOf(d.trim().slice(0, 3).toLowerCase())).filter(i => i >= 0);
-const pad = (n: number) => String(n).padStart(2, '0');
-const dmy = (d: Date) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-// The sheet keeps 24h "19:00"; English shows it the Indian way, "7:00 PM", Russian keeps 19:00
-const clock = (hm: string, l: Lang) => {
-  const m = hm.match(/^(\d{2}):(\d{2})$/);
-  if (!m || l === 'ru') return hm;
-  const h = +m[1];
-  return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
-};
-const time = (e: EventRow, l: Lang) => (e.end ? `${clock(e.start, l)} – ${clock(e.end, l)}` : clock(e.start, l));
-const name = (e: EventRow, l: Lang) => (l === 'ru' && e.nameRu) || e.nameEn;
-const desc = (e: EventRow, l: Lang) => (l === 'ru' && e.descRu) || e.descEn;
-
-function weekdayName(d: Date, l: Lang, style: 'long' | 'short' = 'long') {
-  const s = d.toLocaleDateString(l === 'ru' ? 'ru-RU' : 'en-GB', {weekday: style});
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-// "Every day", or "Every day from 27/12/2026" until a daily programme has begun
-const dailyText = (e: EventRow, l: Lang) =>
-  dailyStarted(e, goaToday()) ? T[l].daily : `${T[l].dailyFrom} ${dmy(parseDmy(e.date)!)}`;
-
-function scheduleText(e: EventRow, l: Lang) {
-  if (e.type === 'Daily') return `${dailyText(e, l)} · ${time(e, l)}`;
-  if (e.type === 'One-time') {
-    const d = parseDmy(e.date);
-    return d ? `${weekdayName(d, l)}, ${dmy(d)} · ${time(e, l)}` : time(e, l);
-  }
-  return `${weeklyDays(e.days, l)} · ${time(e, l)}`;
-}
-
-// "Every Sunday", "Every Monday and Thursday" / "По воскресеньям", "По понедельникам и четвергам"
-const EN_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const RU_DAYS = ['воскресеньям', 'понедельникам', 'вторникам', 'средам', 'четвергам', 'пятницам', 'субботам'];
-function weeklyDays(days: string, l: Lang) {
-  // Monday first, as calendars in Goa and Russia start the week
-  const idx = [...new Set(weekdays(days))].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
-  if (idx.length === 7) return T[l].daily;
-  const and = l === 'ru' ? ' и ' : ' and ';
-  const list = (n: string[]) => (n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')}${and}${n[n.length - 1]}`);
-  return l === 'ru' ? `По ${list(idx.map(i => RU_DAYS[i]))}` : `Every ${list(idx.map(i => EN_DAYS[i]))}`;
-}
-
-type Day = {date: Date; items: EventRow[]};
-
-function eventsOn(rows: EventRow[], d: Date, withDaily: boolean) {
-  return rows.filter(e => {
-    if (e.type === 'One-time') return parseDmy(e.date)?.getTime() === d.getTime();
-    if (e.type === 'Weekly') return weekdays(e.days).includes(d.getDay());
-    return withDaily && dailyStarted(e, d);
-  }).sort((a, b) => a.start.localeCompare(b.start));
-}
-
-function buildWeek(rows: EventRow[], today: Date): Day[] {
-  const out: Day[] = [];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(today); d.setDate(today.getDate() + i);
-    const items = eventsOn(rows, d, false);
-    if (items.length) out.push({date: d, items});
-  }
-  return out;
-}
-
+type View = 'home' | 'schedule' | 'contacts' | 'about';
+const VIEWS: View[] = ['schedule', 'contacts', 'about'];
 // If a newer build was deployed, the page's HTML names a different script: load it (a fresh URL skips stale caches)
 async function checkNewVersion() {
   try {
@@ -167,6 +90,8 @@ function readLang(): Lang {
 }
 const readView = (): View => {
   const h = location.hash.slice(1) as View;
+  // links to the two screens that Schedule replaced
+  if (/^#(week|programmes)$/.test(location.hash)) return 'schedule';
   return VIEWS.includes(h) ? h : 'home';
 };
 
@@ -175,6 +100,8 @@ export default function App() {
   const [allRows, setRows] = useState<EventRow[]>([]);
   const [isSample, setIsSample] = useState(false);
   const [view, setView] = useState<View>(readView);
+  // counts openings of Schedule, so that it always opens on today
+  const [visit, setVisit] = useState(0);
   const [open, setOpen] = useState<{e: EventRow; date?: Date} | null>(null);
   const t = T[lang];
   const [today, setToday] = useState(goaToday);
@@ -292,6 +219,7 @@ export default function App() {
       if (pushed.current && location.hash) { pushed.current = false; history.back(); }
       else history.replaceState(null, '', location.pathname + location.search);
     } else {
+      if (v === 'schedule') setVisit(n => n + 1);
       location.hash = v;
       pushed.current = true;
     }
@@ -328,34 +256,7 @@ export default function App() {
     },
   };
 
-  const daily = rows.filter(e => e.type === 'Daily').sort((a, b) => a.start.localeCompare(b.start));
-  // Grouped by "Every day" / "Every day from <date>", running programmes first
-  const dailyGroups = [...new Set(daily.map(e => dailyText(e, lang)))]
-    .map(label => ({label, items: daily.filter(e => dailyText(e, lang) === label)}))
-    .sort((a, b) => Number(dailyStarted(b.items[0], today)) - Number(dailyStarted(a.items[0], today)));
-  const week = buildWeek(rows, today);
-  // Regular meetings read as a week: every day first, then Monday to Sunday. A meeting on several days is listed under each.
-  const isEveryDay = (e: EventRow) => e.type === 'Daily' || (e.type === 'Weekly' && new Set(weekdays(e.days)).size === 7);
-  const byStart = (a: EventRow, b: EventRow) => a.start.localeCompare(b.start);
-  const weekly = rows.filter(e => e.type === 'Weekly' && !isEveryDay(e)).sort(byStart);
-  const everyDay = rows.filter(isEveryDay).sort(byStart);
-  const startsLater = (e: EventRow) => e.type === 'Daily' && !dailyStarted(e, today);
-  const regularGroups = [
-    {label: t.daily, items: everyDay},
-    ...[1, 2, 3, 4, 5, 6, 0].map(i => ({
-      label: weeklyDays(DAY_KEYS[i], lang),
-      items: weekly.filter(e => weekdays(e.days).includes(i)),
-    })),
-    // Days left blank or unreadable in the sheet: still listed, at the end
-    {label: t.otherDays, items: weekly.filter(e => weekdays(e.days).length === 0)},
-  ].filter(g => g.items.length > 0);
   const todayItems = eventsOn(rows, today, true);
-
-  const dayTitle = (d: Date) => {
-    const diff = Math.round((d.getTime() - today.getTime()) / 864e5);
-    const rel = diff === 0 ? t.today : diff === 1 ? t.tomorrow : weekdayName(d, lang);
-    return {rel, date: diff < 2 ? `${weekdayName(d, lang)}, ${dmy(d)}` : dmy(d), isToday: diff === 0};
-  };
 
   const eventRow = (e: EventRow, date?: Date, key?: string) => (
     <ListItem
@@ -380,10 +281,10 @@ export default function App() {
     );
     return v === 'wa'
       ? <a className="tile glass" href={WHATSAPP_URL} target="_blank" rel="noopener">{inner}</a>
-      : <button className={v === 'about' ? 'tile glass wide' : 'tile glass'} type="button" onClick={() => go(v)}>{inner}</button>;
+      : <button className={v === 'about' || v === 'schedule' ? 'tile glass wide' : 'tile glass'} type="button" onClick={() => go(v)}>{inner}</button>;
   };
 
-  const titles: Record<View, string> = {home: '', week: t.thisWeek, programmes: t.regular, contacts: t.contacts, about: t.about};
+  const titles: Record<View, string> = {home: '', schedule: t.schedule, contacts: t.contacts, about: t.about};
 
   return (
     <>
@@ -414,8 +315,7 @@ export default function App() {
           </VStack>
 
           <section className="tiles">
-            {tile('week', CalendarDaysIcon, t.thisWeek, t.weekSub)}
-            {tile('programmes', UserGroupIcon, t.regular, t.programmesSub)}
+            {tile('schedule', CalendarDaysIcon, t.schedule, t.scheduleSub)}
             {tile('contacts', ChatBubbleLeftRightIcon, t.contacts, t.contactsSub)}
             {tile('wa', WhatsAppIcon, 'WhatsApp', t.waSub)}
             {tile('about', InformationCircleIcon, t.about, t.aboutSub)}
@@ -446,58 +346,8 @@ export default function App() {
           <VStack gap={5} className="page-body">
             <Heading level={1} className="page-title">{titles[v]}</Heading>
 
-            {v === 'week' && (
-              <>
-                {dailyGroups.map(g => (
-                  <VStack key={g.label} gap={2}>
-                    <Text weight="medium" className="group-label" hasTabularNumbers>{g.label}</Text>
-                    <VStack className="glass"><List hasDividers edge="flush">{g.items.map(e => eventRow(e))}</List></VStack>
-                  </VStack>
-                ))}
-                {week.length === 0 && daily.length === 0 && <Text color="secondary">{t.nothing}</Text>}
-                {week.map(d => {
-                  const h = dayTitle(d.date);
-                  return (
-                    <VStack key={d.date.getTime()} gap={2}>
-                      <HStack gap={2} align="center" className="group-label">
-                        <Text weight="medium" className={h.isToday ? 'time' : undefined}>{h.rel}</Text>
-                        <Text type="supporting" color="secondary" hasTabularNumbers>{h.date}</Text>
-                      </HStack>
-                      <VStack className="glass"><List hasDividers edge="flush">{d.items.map(e => eventRow(e, d.date, e.nameEn + e.type + d.date.getTime()))}</List></VStack>
-                    </VStack>
-                  );
-                })}
-              </>
-            )}
-
-            {v === 'programmes' && (
-              <>
-                <Text color="secondary">{regularGroups.length > 0 ? t.regularLead : t.nothing}</Text>
-                {regularGroups.map(g => (
-                  <VStack key={g.label} gap={2}>
-                    <Heading level={2} className="group-label">{g.label}</Heading>
-                    <VStack className="glass">
-                      <List hasDividers edge="flush">
-                        {g.items.map(e => (
-                          <ListItem
-                            key={e.nameEn + e.type + e.start}
-                            label={<Text weight="medium">{name(e, lang)}</Text>}
-                            description={
-                              <VStack gap={0.5}>
-                                {e.start && <Text weight="medium" hasTabularNumbers className="time">{time(e, lang)}</Text>}
-                                {startsLater(e) && <Text type="supporting" color="secondary" hasTabularNumbers>{t.startsOn} {dmy(parseDmy(e.date)!)}</Text>}
-                                {e.place && <Text type="supporting" color="secondary">{e.place}</Text>}
-                              </VStack>
-                            }
-                            endContent={<Icon icon={ChevronRightIcon} size="sm" color="secondary" />}
-                            onClick={() => setOpen({e})}
-                          />
-                        ))}
-                      </List>
-                    </VStack>
-                  </VStack>
-                ))}
-              </>
+            {v === 'schedule' && (
+              <Schedule key={visit} rows={rows} lang={lang} today={today} isActive={view === 'schedule'} onOpen={(e, date) => setOpen({e, date})} />
             )}
 
             {v === 'about' && (
@@ -530,7 +380,7 @@ export default function App() {
         </VStack>
       ))}
 
-      <BottomSheet isOpen={!!open} onOpenChange={o => !o && setOpen(null)} label={open ? name(open.e, lang) : t.regular} height="hug" padding={5}>
+      <BottomSheet isOpen={!!open} onOpenChange={o => !o && setOpen(null)} label={open ? name(open.e, lang) : t.schedule} height="hug" padding={5}>
         {open && (
           <VStack gap={4} paddingBlockEnd={4}>
             <Heading level={2}>{name(open.e, lang)}</Heading>

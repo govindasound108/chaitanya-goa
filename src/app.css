@@ -158,3 +158,54 @@ body { -webkit-tap-highlight-color: transparent; }
 
 /* Line breaks typed in the sheet stay line breaks */
 .event-desc { white-space: pre-line; }
+
+/* Schedule: Day / Week / Month */
+.strip, .month, .pager, .week-day, .week-event { --dot: var(--color-text-accent); }
+.strip button, .month button, .pager button, .week-event {
+  appearance: none; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; padding: 0;
+}
+.strip button:focus-visible, .month button:focus-visible, .pager button:focus-visible, .week-event:focus-visible { outline: 2px solid var(--color-text-accent); outline-offset: 1px; }
+.dot { background: var(--dot); }
+.strip i, .month i { width: 6px; height: 6px; border-radius: 50%; }
+
+.strip {
+  position: relative; display: flex; gap: 4px; margin-inline: -16px; padding-inline: 16px;
+  overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.strip::-webkit-scrollbar { display: none; }
+/* seven and a bit days fit, so the cut one shows that the row scrolls */
+.strip .strip-day {
+  flex: 0 0 auto; min-width: calc((100% - 28px) / 7.4); padding-inline: 4px; height: 78px; border-radius: 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.strip span { font-size: 13px; color: var(--color-text-secondary); white-space: nowrap; }
+.strip b { font-size: 21px; font-weight: 500; line-height: 1.2; }
+.strip [aria-pressed="true"], .month [aria-pressed="true"] { --dot: #f6c27a; background: #1f1510; color: #fff; }
+.strip [aria-pressed="true"] span { color: #f6c27a; }
+.once { color: var(--color-text-accent) !important; }
+
+.pager h2 { font-size: 18px; text-align: center; }
+.pager button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--color-text-accent); }
+.pager button:disabled { opacity: 0.25; cursor: default; }
+
+.page .every-day { background: #f7e3c4; }
+.week-day + .week-day { border-top: 1px solid rgba(31,21,16,0.1); }
+.week-day { padding-block: 4px; min-height: 56px; }
+.week-date { margin: 0; width: 52px; flex: none; text-align: center; }
+.week-date span { display: block; font-size: 13px; color: var(--color-text-secondary); }
+.week-date b { font-size: 20px; font-weight: 500; line-height: 1.1; }
+.week-day.now .week-date * { color: var(--color-text-accent); font-weight: 600; }
+.week-events { flex: 1; min-width: 0; }
+.week-event { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding-block: 5px; text-align: start; font-size: 15px; line-height: 1.25; }
+.week-event:active { opacity: 0.5; }
+.week-event b { flex: none; width: 3em; font-weight: 600; color: var(--color-text-accent); font-variant-numeric: tabular-nums; }
+.week-event b.ampm { width: 4.6em; }
+.week-event small { display: block; font-size: 13px; color: var(--color-text-secondary); }
+
+.month { display: grid; grid-template-columns: repeat(7, 1fr); padding: 12px 8px; row-gap: 2px; justify-items: center; }
+.month > span { font-size: 13px; color: var(--color-text-secondary); padding-bottom: 4px; }
+.month button { width: 100%; max-width: 52px; height: 46px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.month button b { font-size: 18px; font-weight: 400; line-height: 1.2; }
+.month button.now b { font-weight: 600; }
+.month button.now:not([aria-pressed="true"]) b { color: var(--color-text-accent); }
+.month button:disabled { opacity: 0.35; cursor: default; }
