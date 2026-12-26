@@ -24,6 +24,7 @@ import {
 import {loadEvents, type EventRow} from './data';
 import {addDays, clock, dailyStarted, desc, dmy, eventsOn, goaMinutes, goaToday, isOver, name, parseDmy, scheduleText, time, weekdayName, weekdays} from './events';
 import Schedule from './Schedule';
+import {glassPanes} from './glass';
 import {T, type Lang, WHATSAPP_URL, WHATSAPP_PERSON_URL, TELEGRAM_URL} from './i18n';
 import hero from './assets/img/kirtan.jpg';
 import mark from './assets/img/mark.svg';
@@ -151,6 +152,7 @@ export default function App() {
   // Native listeners, because React's touchmove is passive and iOS needs preventDefault to stop its own bounce.
   const homeRef = useRef<HTMLElement>(null);
   const spinRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => (homeRef.current ? glassPanes(homeRef.current) : undefined), []);
   useEffect(() => {
     const el = homeRef.current, sp = spinRef.current;
     if (!el || !sp) return;
@@ -343,6 +345,7 @@ export default function App() {
   return (
     <>
       <img className="bg" src={hero} alt="" aria-hidden />
+      <img className="bg bg-mirror" src={hero} alt="" aria-hidden />
       <span className="shade" aria-hidden />
       <span className="ptr" ref={spinRef} aria-hidden>
         {Array.from({length: 8}, (_, i) => <i key={i} style={{'--i': i} as React.CSSProperties} />)}
