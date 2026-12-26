@@ -12,6 +12,7 @@ import {addDays, clock, dailyStarted, dmy, eventsOn, isEveryDay, name, repeatTex
 import {T, type Lang} from './i18n';
 
 type Mode = 'day' | 'week' | 'month';
+const MODES: Mode[] = ['day', 'week', 'month'];
 type Props = {rows: EventRow[]; lang: Lang; today: Date; isActive: boolean; onOpen: (e: EventRow, date?: Date) => void};
 
 const STRIP_DAYS = 28; // how far the row of days scrolls
@@ -23,7 +24,10 @@ const ownTouch = {onTouchStart: (e: React.TouchEvent) => e.stopPropagation()};
 
 export default function Schedule({rows, lang, today, isActive, onOpen}: Props) {
   const t = T[lang];
-  const [mode, setMode] = useState<Mode>('day');
+  const [{mode, enter}, setShown] = useState<{mode: Mode; enter?: 'from-left' | 'from-right'}>({mode: 'day'});
+  const setMode = (m: Mode) => {
+    if (m !== mode) setShown({mode: m, enter: MODES.indexOf(m) > MODES.indexOf(mode) ? 'from-right' : 'from-left'});
+  };
   const [picked, setPicked] = useState(today);
   const [weekNo, setWeekNo] = useState(0);
   // the phone may stay open past midnight
@@ -38,6 +42,37 @@ export default function Schedule({rows, lang, today, isActive, onOpen}: Props) {
     const el = stripRef.current, on = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (el && on) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
   }, [mode, isActive]);
+
+  // Swipe left for the next view, right for the previous one; the view follows the finger.
+  // On Day a swipe to the right is left to the screen, which goes back to the menu.
+  const swipe = useRef<{x: number; y: number; on: boolean; dx: number} | null>(null);
+  const settle = (el: HTMLElement) => { swipe.current = null; el.style.transition = ''; el.style.transform = ''; };
+  const swipeProps = {
+    onTouchStart: (e: React.TouchEvent<HTMLElement>) => {
+      if (mode !== 'day') e.stopPropagation();
+      const p = e.touches[0];
+      swipe.current = e.touches.length > 1 ? null : {x: p.clientX, y: p.clientY, on: false, dx: 0};
+    },
+    onTouchMove: (e: React.TouchEvent<HTMLElement>) => {
+      const s = swipe.current; if (!s) return;
+      const p = e.touches[0], dx = p.clientX - s.x, dy = p.clientY - s.y;
+      if (!s.on) {
+        if ((Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) || (mode === 'day' && dx > 12)) { swipe.current = null; return; }
+        if (Math.abs(dx) > 12 && Math.abs(dx) > 1.5 * Math.abs(dy)) s.on = true; else return;
+      }
+      // nothing beyond Month, nor to the right of Day: the view only gives a little
+      s.dx = mode === 'day' ? Math.min(0, dx) : mode === 'month' && dx < 0 ? dx * 0.2 : dx;
+      e.currentTarget.style.transition = 'none';
+      e.currentTarget.style.transform = `translateX(${s.dx}px)`;
+    },
+    onTouchEnd: (e: React.TouchEvent<HTMLElement>) => {
+      const dx = swipe.current?.on ? swipe.current.dx : 0;
+      settle(e.currentTarget);
+      const to = Math.abs(dx) > 60 ? MODES[MODES.indexOf(mode) + (dx < 0 ? 1 : -1)] : undefined;
+      if (to) setMode(to);
+    },
+    onTouchCancel: (e: React.TouchEvent<HTMLElement>) => settle(e.currentTarget),
+  };
 
   const pager = (label: string, prev: (() => void) | null, next: (() => void) | null) => (
     <HStack justify="between" align="center" className="pager">
@@ -68,7 +103,7 @@ export default function Schedule({rows, lang, today, isActive, onOpen}: Props) {
                   description={
                     <VStack gap={0.5}>
                       {e.place && <Text type="supporting" color="secondary">{e.place}</Text>}
-                      <Text type="supporting" color="secondary" className={e.type === 'One-time' ? 'once' : undefined}>{repeatText(e, lang)}</Text>
+                      {e.type !== 'One-time' && <Text type="supporting" color="secondary">{repeatText(e, lang)}</Text>}
                     </VStack>
                   }
                   startContent={<Text weight="medium" hasTabularNumbers className={lang === 'en' ? 'time ampm' : 'time'}>{clock(e.start, lang)}</Text>}
@@ -193,8 +228,12 @@ export default function Schedule({rows, lang, today, isActive, onOpen}: Props) {
           <SegmentedControlItem value="month" label={t.month} />
         </SegmentedControl>
       </section>
-      {rows.length === 0 ? <Text color="secondary">{t.nothing}</Text>
-        : mode === 'day' ? dayView() : mode === 'week' ? weekView() : monthView()}
+      <section className="schedule-view" {...swipeProps}>
+        <VStack key={mode} gap={5} className={enter}>
+          {rows.length === 0 ? <Text color="secondary">{t.nothing}</Text>
+            : mode === 'day' ? dayView() : mode === 'week' ? weekView() : monthView()}
+        </VStack>
+      </section>
     </>
   );
 }
