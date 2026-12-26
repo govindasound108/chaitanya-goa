@@ -1,4 +1,4 @@
-import type {EventRow} from './data';
+import {tidyTitle, type EventRow} from './data';
 import {T, type Lang} from './i18n';
 
 export const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -31,6 +31,11 @@ export const clock = (hm: string, l: Lang) => {
   return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
 };
 export const time = (e: EventRow, l: Lang) => (e.end ? `${clock(e.start, l)} – ${clock(e.end, l)}` : clock(e.start, l));
+// The same, shorter when both ends are in the same half of the day: "8:30 – 9:30 AM"
+export const range = (e: {start: string; end: string}, l: Lang) => {
+  const a = clock(e.start, l), b = e.end && clock(e.end, l);
+  return !b ? a : `${a.slice(-2) === b.slice(-2) ? a.replace(/ [AP]M$/, '') : a} – ${b}`;
+};
 export const name = (e: EventRow, l: Lang) => (l === 'ru' && e.nameRu) || e.nameEn;
 export const desc = (e: EventRow, l: Lang) => (l === 'ru' && e.descRu) || e.descEn;
 
@@ -80,7 +85,8 @@ export function eventsOn(rows: EventRow[], d: Date, withDaily: boolean) {
 // A meeting leaves today's lists two and a half hours after it starts, or at its end time if that is later
 const STAYS = 150;
 const minutes = (hm: string) => { const m = hm.match(/^(\d{2}):(\d{2})$/); return m ? +m[1] * 60 + +m[2] : null; };
-export function isOver(e: EventRow, now: number) {
+export function isOver(e: Pick<EventRow, 'start' | 'end' | 'sessions'>, now: number): boolean {
+  if (e.sessions) return e.sessions.every(s => isOver(s, now));
   const start = minutes(e.start);
   return start !== null && now >= Math.max(start + STAYS, minutes(e.end) ?? 0);
 }
@@ -89,3 +95,34 @@ export function isOver(e: EventRow, now: number) {
 export const isEveryDay = (e: EventRow) =>
   e.type === 'Daily' || (e.type === 'Weekly' && new Set(weekdays(e.days)).size === 7);
 export const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+
+// The same programme held once in English and once in Russian is two rows in the sheet (Language: "English only" and
+// "Russian only"). When both have the same type, days, first day and place, everyone sees one programme with the hours
+// of each language: people choose by the language they want to hear, and can tell a friend about the other one.
+const WHICH_LANGUAGE = {
+  en: /\s*\b(in )?(english|russian)\b/giu,
+  ru: /\s*(на (английском|русском)( языке)?|(?<!\p{L})(англий|рус)ск(ая|ое|ий)(?!\p{L}))/giu,
+};
+const withoutLanguage = (title: string, l: Lang) => tidyTitle(title.replace(WHICH_LANGUAGE[l], ' '), l);
+// the first line of the description may say which group it is: "English group 🇬🇧"
+const withoutGroup = (text: string) => text.replace(/^[^\n]*(\bgroup\b|группа)[^\n]*\n/iu, '');
+export function joinLanguages(rows: EventRow[]): EventRow[] {
+  const slot = (e: EventRow) => [e.type, weekdays(e.days).sort().join(), e.date, e.place.trim().toLowerCase()].join('|');
+  const out: EventRow[] = [];
+  const used = new Set<EventRow>();
+  for (const e of rows) {
+    if (used.has(e)) continue;
+    const other = e.lang && rows.find(o => o.lang && o.lang !== e.lang && !used.has(o) && slot(o) === slot(e));
+    if (!other) { out.push(e); continue; }
+    used.add(e).add(other);
+    const en = e.lang === 'en' ? e : other, ru = e.lang === 'en' ? other : e;
+    const sessions = [en, ru].map(s => ({start: s.start, end: s.end, lang: s.lang as Lang})).sort((a, b) => a.start.localeCompare(b.start));
+    out.push({
+      ...en, lang: '', sessions, start: sessions[0].start, end: sessions[1].end,
+      nameEn: withoutLanguage(en.nameEn, 'en'), nameRu: withoutLanguage(ru.nameRu || en.nameRu, 'ru'),
+      descEn: withoutGroup(en.descEn), descRu: withoutGroup(ru.descRu || en.descRu),
+      maps: en.maps || ru.maps,
+    });
+  }
+  return out;
+}

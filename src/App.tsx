@@ -23,8 +23,10 @@ import {
   DevicePhoneMobileIcon,
 } from '@heroicons/react/24/outline';
 import {loadEvents, type EventRow} from './data';
-import {addDays, clock, dailyStarted, desc, dmy, eventsOn, goaMinutes, goaToday, isOver, name, parseDmy, scheduleText, time, weekdayName, weekdays} from './events';
+import {addDays, clock, dailyStarted, desc, dmy, eventsOn, goaMinutes, goaToday, isOver, joinLanguages, name, repeatText, parseDmy, scheduleText, time, weekdayName, weekdays} from './events';
+import Place from './Place';
 import Schedule from './Schedule';
+import Sessions from './Sessions';
 import {glassPanes} from './glass';
 import {T, type Lang, WHATSAPP_URL, WHATSAPP_PERSON_URL, TELEGRAM_URL} from './i18n';
 import hero from './assets/img/kirtan.jpg';
@@ -146,9 +148,9 @@ export default function App() {
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', on); };
   }, []);
   // One-time events disappear the day after their date (they stay in the sheet); today's stay all day
-  // Events with a Language in the sheet show only in that version. This runs after dedupe, so a one-time copy of
+  // Events with a Language in the sheet show only in that version, unless the other language has its own (joinLanguages). This runs after dedupe, so a one-time copy of
   // a programme split into two language groups stays hidden in both versions.
-  const rows = dedupe(allRows).filter(e => {
+  const rows = joinLanguages(dedupe(allRows)).filter(e => {
     if (e.lang && e.lang !== lang) return false;
     if (e.type === 'One-time') return (parseDmy(e.date)?.getTime() ?? Infinity) >= today.getTime();
     return true;
@@ -334,8 +336,13 @@ export default function App() {
     <ListItem
       key={key ?? e.nameEn + e.type + e.start}
       label={<Text weight="medium">{name(e, lang)}</Text>}
-      description={<Text type="supporting" color="secondary">{e.place}</Text>}
-      startContent={<Text weight="medium" hasTabularNumbers className={lang === 'en' ? 'time ampm' : 'time'}>{clock(e.start, lang)}</Text>}
+      description={
+        <VStack gap={0.5}>
+          {e.sessions && <Sessions of={e} lang={lang} />}
+          {e.place && <Text type="supporting" color="secondary"><Place of={e.place} /></Text>}
+        </VStack>
+      }
+      startContent={!e.sessions && <Text weight="medium" hasTabularNumbers className={lang === 'en' ? 'time ampm' : 'time'}>{clock(e.start, lang)}</Text>}
       endContent={<Icon icon={ChevronRightIcon} size="sm" color="secondary" />}
       onClick={() => openEvent(e, date)}
     />
@@ -462,12 +469,13 @@ export default function App() {
           <VStack gap={4} paddingBlockEnd={4}>
             <Heading level={2}>{name(open.e, lang)}</Heading>
             <VStack gap={2}>
-              <HStack gap={2} align="center">
+              <HStack gap={2} align={open.e.sessions ? 'start' : 'center'} className="when">
                 <Icon icon={ClockIcon} size="sm" color="accent" />
                 <Text hasTabularNumbers>
                   {open.date && open.e.type === 'One-time'
                     ? `${weekdayName(open.date, lang)}, ${dmy(open.date)} · ${time(open.e, lang)}`
-                    : scheduleText(open.e, lang)}
+                    : open.e.sessions ? <b className="often">{repeatText(open.e, lang)}</b> : scheduleText(open.e, lang)}
+                  {open.e.sessions && <Sessions of={open.e} lang={lang} />}
                 </Text>
               </HStack>
               {open.date && open.e.type === 'Weekly' && (

@@ -8,7 +8,9 @@ import {List, ListItem} from '@astryxdesign/core/List';
 import {ChevronLeftIcon, ChevronRightIcon} from '@heroicons/react/24/outline';
 import type {EventRow} from './data';
 import {addDays, clock, dailyStarted, dmy, eventsOn as allOn, isEveryDay, name, repeatText, weekdayName, weekdays} from './events';
+import Place from './Place';
 import SchedulePager from './SchedulePager';
+import Sessions from './Sessions';
 import {T, type Lang} from './i18n';
 
 // eventsOn = the meetings of a day, without today's finished ones; startDay = the day of the next meeting
@@ -73,11 +75,13 @@ export default function Schedule({rows, eventsOn, startDay, empty, lang, today, 
                   label={<Text weight="semibold" className="event-name">{name(e, lang)}</Text>}
                   description={
                     <VStack gap={0.5}>
-                      {e.place && <Text type="supporting" color="secondary">{e.place}</Text>}
-                      {e.type !== 'One-time' && <Text type="supporting" color="secondary">{repeatText(e, lang)}</Text>}
+                      {isEveryDay(e) && <Text type="supporting" className="often">{repeatText(e, lang)}</Text>}
+                      {e.sessions && <Sessions of={e} lang={lang} />}
+                      {e.place && <Text type="supporting" color="secondary"><Place of={e.place} /></Text>}
+                      {e.type !== 'One-time' && !isEveryDay(e) && <Text type="supporting" color="secondary">{repeatText(e, lang)}</Text>}
                     </VStack>
                   }
-                  startContent={<Text weight="medium" hasTabularNumbers className={lang === 'en' ? 'time ampm' : 'time'}>{clock(e.start, lang)}</Text>}
+                  startContent={!e.sessions && <Text weight="medium" hasTabularNumbers className={lang === 'en' ? 'time ampm' : 'time'}>{clock(e.start, lang)}</Text>}
                   endContent={<Icon icon={ChevronRightIcon} size="sm" color="secondary" />}
                   onClick={() => onOpen(e, day)}
                 />
@@ -112,7 +116,7 @@ export default function Schedule({rows, eventsOn, startDay, empty, lang, today, 
   const weekLine = (e: EventRow, d?: Date) => (
     <button key={keyOf(e)} type="button" className="week-event" onClick={() => onOpen(e, d)}>
       <b className={lang === 'en' ? 'ampm' : undefined}>{clock(e.start, lang)}</b>
-      <span>{name(e, lang)}{e.place && <small>{e.place}</small>}</span>
+      <span>{name(e, lang)}{e.place && <small><Place of={e.place} /></small>}</span>
     </button>
   );
 
@@ -130,8 +134,13 @@ export default function Schedule({rows, eventsOn, startDay, empty, lang, today, 
           <VStack key={`every${weekNo}`} className="glass every-day arrive">
             {everyDay.map(e => (
               <button key={keyOf(e)} type="button" className="week-event" onClick={() => onOpen(e)}>
-                <b className={lang === 'en' ? 'ampm' : undefined}>{clock(e.start, lang)}</b>
-                <span>{name(e, lang)}{e.place && <small>{e.place}</small>}<small>{repeatText(e, lang)}</small></span>
+                {!e.sessions && <b className={lang === 'en' ? 'ampm' : undefined}>{clock(e.start, lang)}</b>}
+                <span>
+                  {name(e, lang)}
+                  <small className="often">{repeatText(e, lang)}</small>
+                  {e.sessions && <Sessions of={e} lang={lang} />}
+                  {e.place && <small><Place of={e.place} /></small>}
+                </span>
               </button>
             ))}
           </VStack>

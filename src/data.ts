@@ -19,6 +19,8 @@ export type EventRow = {
   maps: string;
   active: boolean;
   lang: '' | 'en' | 'ru'; // shown only in this version of the page; '' = both
+  // not from the sheet: one programme held once per language (see joinLanguages in events.ts)
+  sessions?: {start: string; end: string; lang: 'en' | 'ru'}[];
 };
 
 // Column headers expected in the sheet (row 1), in any order
