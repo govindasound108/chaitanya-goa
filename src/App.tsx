@@ -20,6 +20,7 @@ import {
   ChatBubbleLeftRightIcon,
   PaperAirplaneIcon,
   CheckIcon,
+  DevicePhoneMobileIcon,
 } from '@heroicons/react/24/outline';
 import {loadEvents, type EventRow} from './data';
 import {addDays, clock, dailyStarted, desc, dmy, eventsOn, goaMinutes, goaToday, isOver, name, parseDmy, scheduleText, time, weekdayName, weekdays} from './events';
@@ -486,6 +487,12 @@ export default function App() {
           </VStack>
         )}
       </BottomSheet>
+
+      {/* Phone on its side: shown by app.css only, where the rotation can't be locked */}
+      <VStack className="upright" align="center" justify="center" gap={3}>
+        <Icon icon={DevicePhoneMobileIcon} size="lg" />
+        <Text className="upright-text">{t.upright}</Text>
+      </VStack>
     </>
   );
 }

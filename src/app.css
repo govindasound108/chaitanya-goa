@@ -353,3 +353,14 @@ html, body { background: #c08446; }
   .arrive { animation: none; }
   .strip-day:active, .month button:active, .pager button:active, .week-event:active, .page .back:active { transform: none; }
 }
+
+/* The app is made for a phone held upright. Android locks an installed app (manifest); iPhones and browsers can't,
+   so a phone on its side shows only this message. Low height + touch leaves computers and tablets out.
+   visibility (not z-index) also hides an open bottom sheet, which sits in the browser's top layer. */
+.upright { display: none; }
+@media (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse) {
+  body * { visibility: hidden !important; }
+  .upright { display: flex; position: fixed; inset: 0; z-index: 10; padding: 24px; background: #4b2d1a; color: #fff; }
+  .upright, .upright * { visibility: visible !important; }
+  .upright-text { color: #fff !important; font-size: 20px !important; text-align: center; }
+}
