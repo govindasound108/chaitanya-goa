@@ -334,7 +334,21 @@ export default function App() {
     .map(label => ({label, items: daily.filter(e => dailyText(e, lang) === label)}))
     .sort((a, b) => Number(dailyStarted(b.items[0], today)) - Number(dailyStarted(a.items[0], today)));
   const week = buildWeek(rows, today);
-  const regular = rows.filter(e => e.type !== 'One-time');
+  // Regular meetings read as a week: every day first, then Monday to Sunday. A meeting on several days is listed under each.
+  const isEveryDay = (e: EventRow) => e.type === 'Daily' || (e.type === 'Weekly' && new Set(weekdays(e.days)).size === 7);
+  const byStart = (a: EventRow, b: EventRow) => a.start.localeCompare(b.start);
+  const weekly = rows.filter(e => e.type === 'Weekly' && !isEveryDay(e)).sort(byStart);
+  const everyDay = rows.filter(isEveryDay).sort(byStart);
+  const startsLater = (e: EventRow) => e.type === 'Daily' && !dailyStarted(e, today);
+  const regularGroups = [
+    {label: t.daily, items: everyDay},
+    ...[1, 2, 3, 4, 5, 6, 0].map(i => ({
+      label: weeklyDays(DAY_KEYS[i], lang),
+      items: weekly.filter(e => weekdays(e.days).includes(i)),
+    })),
+    // Days left blank or unreadable in the sheet: still listed, at the end
+    {label: t.otherDays, items: weekly.filter(e => weekdays(e.days).length === 0)},
+  ].filter(g => g.items.length > 0);
   const todayItems = eventsOn(rows, today, true);
 
   const dayTitle = (d: Date) => {
@@ -457,23 +471,33 @@ export default function App() {
             )}
 
             {v === 'programmes' && (
-              <VStack gap={3}>
-                <Text color="secondary">{t.regularLead}</Text>
-                {regular.length === 0 && <Text color="secondary">{t.nothing}</Text>}
-                {regular.length > 0 && <VStack className="glass">
-                  <List hasDividers edge="flush">
-                    {regular.map(e => (
-                      <ListItem
-                        key={'r' + e.nameEn}
-                        label={<Text weight="medium">{name(e, lang)}</Text>}
-                        description={<Text type="supporting" color="secondary" hasTabularNumbers>{scheduleText(e, lang)}</Text>}
-                        endContent={<Icon icon={ChevronRightIcon} size="sm" color="secondary" />}
-                        onClick={() => setOpen({e})}
-                      />
-                    ))}
-                  </List>
-                </VStack>}
-              </VStack>
+              <>
+                <Text color="secondary">{regularGroups.length > 0 ? t.regularLead : t.nothing}</Text>
+                {regularGroups.map(g => (
+                  <VStack key={g.label} gap={2}>
+                    <Heading level={2} className="group-label">{g.label}</Heading>
+                    <VStack className="glass">
+                      <List hasDividers edge="flush">
+                        {g.items.map(e => (
+                          <ListItem
+                            key={e.nameEn + e.type + e.start}
+                            label={<Text weight="medium">{name(e, lang)}</Text>}
+                            description={
+                              <VStack gap={0.5}>
+                                {e.start && <Text weight="medium" hasTabularNumbers className="time">{time(e, lang)}</Text>}
+                                {startsLater(e) && <Text type="supporting" color="secondary" hasTabularNumbers>{t.startsOn} {dmy(parseDmy(e.date)!)}</Text>}
+                                {e.place && <Text type="supporting" color="secondary">{e.place}</Text>}
+                              </VStack>
+                            }
+                            endContent={<Icon icon={ChevronRightIcon} size="sm" color="secondary" />}
+                            onClick={() => setOpen({e})}
+                          />
+                        ))}
+                      </List>
+                    </VStack>
+                  </VStack>
+                ))}
+              </>
             )}
 
             {v === 'about' && (
