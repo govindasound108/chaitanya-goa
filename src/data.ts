@@ -105,17 +105,19 @@ export function rowsFromCsv(text: string): EventRow[] {
   }).filter(e => e.active && e.nameEn);
 }
 
-export async function loadEvents(): Promise<{rows: EventRow[]; isSample: boolean}> {
+// ok = false when the sheet could not be reached: the page must then not claim that there are no meetings
+export async function loadEvents(): Promise<{rows: EventRow[]; isSample: boolean; ok: boolean}> {
   if (SHEET_CSV_URL) {
     try {
       // A fresh query string on every load skips any cached copy (browser, proxy or Google's)
       const url = new URL(SHEET_CSV_URL);
       url.searchParams.set('_', String(Date.now()));
       const res = await fetch(url, {cache: 'no-store'});
-      if (res.ok) return {rows: rowsFromCsv(await res.text()), isSample: false};
-    } catch { /* fall back to sample */ }
+      if (res.ok) return {rows: rowsFromCsv(await res.text()), isSample: false, ok: true};
+    } catch { /* offline or blocked */ }
+    return {rows: [], isSample: false, ok: false};
   }
-  return {rows: rowsFromCsv(SAMPLE_CSV), isSample: false};
+  return {rows: rowsFromCsv(SAMPLE_CSV), isSample: false, ok: true};
 }
 
 // Empty until the real programme is added to the Google Sheet (row 1 = the column names above)

@@ -22,7 +22,7 @@ import {
   CheckIcon,
 } from '@heroicons/react/24/outline';
 import {loadEvents, type EventRow} from './data';
-import {clock, dailyStarted, desc, dmy, eventsOn, goaToday, name, parseDmy, scheduleText, time, weekdayName, weekdays} from './events';
+import {addDays, clock, dailyStarted, desc, dmy, eventsOn, goaMinutes, goaToday, isOver, name, parseDmy, scheduleText, time, weekdayName, weekdays} from './events';
 import Schedule from './Schedule';
 import {T, type Lang, WHATSAPP_URL, WHATSAPP_PERSON_URL, TELEGRAM_URL} from './i18n';
 import hero from './assets/img/kirtan.jpg';
@@ -99,23 +99,43 @@ export default function App() {
   const [lang, setLang] = useState<Lang>(readLang);
   const [allRows, setRows] = useState<EventRow[]>([]);
   const [isSample, setIsSample] = useState(false);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [refreshed, setRefreshed] = useState(true);
   const [view, setView] = useState<View>(readView);
   // counts openings of Schedule, so that it always opens on today
   const [visit, setVisit] = useState(0);
   const [open, setOpen] = useState<{e: EventRow; date?: Date} | null>(null);
   const t = T[lang];
   const [today, setToday] = useState(goaToday);
+  const [now, setNow] = useState(goaMinutes);
 
   const reload = useCallback(async () => {
+    // while a first load or a retry runs, say so; a refresh keeps showing what is there
+    setStatus(s => (s === 'error' ? 'loading' : s));
     const r = await loadEvents();
-    setRows(r.rows); setIsSample(r.isSample); setToday(goaToday());
+    if (r.ok) { setRows(r.rows); setIsSample(r.isSample); setStatus('ready'); }
+    else setStatus(s => (s === 'ready' ? s : 'error'));
+    setToday(goaToday()); setNow(goaMinutes());
+    return r.ok;
   }, []);
   useEffect(() => { reload(); }, [reload]);
-  // coming back to the app on a new day moves "today" along
+  // back online after a failed load: try again without being asked
   useEffect(() => {
-    const on = () => { if (document.visibilityState === 'visible') setToday(d => (goaToday().getTime() === d.getTime() ? d : goaToday())); };
+    if (status !== 'error') return;
+    const on = () => { reload(); };
+    addEventListener('online', on);
+    return () => removeEventListener('online', on);
+  }, [status, reload]);
+  // the clock moves on while the page is open, and when coming back to it: finished meetings leave, a new day begins
+  useEffect(() => {
+    const on = () => {
+      if (document.visibilityState !== 'visible') return;
+      setToday(d => (goaToday().getTime() === d.getTime() ? d : goaToday()));
+      setNow(goaMinutes());
+    };
+    const timer = setInterval(on, 30_000);
     document.addEventListener('visibilitychange', on);
-    return () => document.removeEventListener('visibilitychange', on);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', on); };
   }, []);
   // One-time events disappear the day after their date (they stay in the sheet); today's stay all day
   // Events with a Language in the sheet show only in that version. This runs after dedupe, so a one-time copy of
@@ -180,7 +200,7 @@ export default function App() {
       sp.classList.add('spinning');
       // at least ~1.2s of spinner, then a short "Updated", so even an instant reload is visibly a reload
       const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
-      Promise.all([reload().catch(() => {}), checkNewVersion(), wait(1200)])
+      Promise.all([reload().then(setRefreshed), checkNewVersion(), wait(1200)])
         .then(() => { sp.classList.remove('spinning'); sp.classList.add('done'); return wait(900); })
         .finally(() => {
           sp.classList.remove('spinning', 'done');
@@ -226,6 +246,21 @@ export default function App() {
     setView(v);
   };
 
+  // An open meeting is a step in the browser history too, so the phone's "back" closes it and nothing else
+  const openEvent = (e: EventRow, date?: Date) => {
+    history.pushState({sheet: true}, '');
+    setOpen({e, date});
+  };
+  const closeEvent = () => {
+    setOpen(null);
+    if (history.state?.sheet) history.back();
+  };
+  useEffect(() => {
+    const on = () => setOpen(null);
+    addEventListener('popstate', on);
+    return () => removeEventListener('popstate', on);
+  }, []);
+
   // Swipe right on an inner screen to go back to the menu; the page follows the finger
   const swipe = useRef<{x: number; y: number; on: boolean; dx: number} | null>(null);
   const swipeProps = {
@@ -256,7 +291,26 @@ export default function App() {
     },
   };
 
-  const todayItems = eventsOn(rows, today, true);
+  const onDay = (d: Date) => eventsOn(rows, d, true).filter(e => d.getTime() !== today.getTime() || !isOver(e, now));
+  const todayItems = onDay(today);
+  // the first meeting still to come (or under way), up to two months ahead
+  const nextDay = Array.from({length: 60}, (_, i) => addDays(today, i)).find(d => onDay(d).length > 0);
+  const next = nextDay && onDay(nextDay)[0];
+  const nextText = () => {
+    if (!next || !nextDay) return t.scheduleSub;
+    const days = Math.round((nextDay.getTime() - today.getTime()) / 864e5);
+    const when = days === 0 ? t.today : days === 1 ? t.tomorrow : days < 7 ? weekdayName(nextDay, lang) : dmy(nextDay);
+    const title = name(next, lang).replace(/^\p{Extended_Pictographic}\S*\s+/u, ''); // the tile has its own icon
+    return `${when}${next.start && `, ${clock(next.start, lang)}`} · ${title}`;
+  };
+  const notLoaded = status === 'loading'
+    ? <Text color="secondary" className="empty">{t.loading}</Text>
+    : status === 'error' && (
+      <VStack gap={2} className="empty">
+        <Text color="secondary">{t.loadError}</Text>
+        <Button variant="secondary" size="lg" className="cta" label={t.tryAgain} onClick={() => { reload(); }} />
+      </VStack>
+    );
 
   const eventRow = (e: EventRow, date?: Date, key?: string) => (
     <ListItem
@@ -265,7 +319,7 @@ export default function App() {
       description={<Text type="supporting" color="secondary">{e.place}</Text>}
       startContent={<Text weight="medium" hasTabularNumbers className={lang === 'en' ? 'time ampm' : 'time'}>{clock(e.start, lang)}</Text>}
       endContent={<Icon icon={ChevronRightIcon} size="sm" color="secondary" />}
-      onClick={() => setOpen({e, date})}
+      onClick={() => openEvent(e, date)}
     />
   );
 
@@ -280,8 +334,8 @@ export default function App() {
       </>
     );
     return v === 'wa'
-      ? <a className="tile glass" href={WHATSAPP_URL} target="_blank" rel="noopener">{inner}</a>
-      : <button className={v === 'about' || v === 'schedule' ? 'tile glass wide' : 'tile glass'} type="button" onClick={() => go(v)}>{inner}</button>;
+      ? <a className="tile glass tint-wa" href={WHATSAPP_URL} target="_blank" rel="noopener">{inner}</a>
+      : <button className={`tile glass tint-${v}${v === 'contacts' ? '' : ' wide'}`} type="button" onClick={() => go(v)}>{inner}</button>;
   };
 
   const titles: Record<View, string> = {home: '', schedule: t.schedule, contacts: t.contacts, about: t.about};
@@ -292,7 +346,7 @@ export default function App() {
       <span className="shade" aria-hidden />
       <span className="ptr" ref={spinRef} aria-hidden>
         {Array.from({length: 8}, (_, i) => <i key={i} style={{'--i': i} as React.CSSProperties} />)}
-        <b className="ptr-done"><Icon icon={CheckIcon} size="sm" />{t.updated}</b>
+        <b className="ptr-done">{refreshed && <Icon icon={CheckIcon} size="sm" />}{refreshed ? t.updated : t.notUpdated}</b>
       </span>
 
       {/* Home */}
@@ -315,7 +369,7 @@ export default function App() {
           </VStack>
 
           <section className="tiles">
-            {tile('schedule', CalendarDaysIcon, t.scheduleTile, t.scheduleSub)}
+            {tile('schedule', CalendarDaysIcon, t.scheduleTile, nextText())}
             {tile('contacts', ChatBubbleLeftRightIcon, t.contacts, t.contactsSub)}
             {tile('wa', WhatsAppIcon, 'WhatsApp', t.waSub)}
             {tile('about', InformationCircleIcon, t.about, t.aboutSub)}
@@ -327,7 +381,7 @@ export default function App() {
             </HStack>
             {todayItems.length > 0
               ? <List hasDividers edge="flush">{todayItems.map(e => eventRow(e, today, 'today' + e.nameEn + e.type))}</List>
-              : <Text type="supporting" color="secondary" className="empty">{t.nothingToday}</Text>}
+              : notLoaded || <Text type="supporting" color="secondary" className="empty">{eventsOn(rows, today, true).length ? t.noMoreToday : t.nothingToday}</Text>}
           </VStack>
 
           {isSample && <Text type="supporting" className="sample" justify="center">{t.sample}</Text>}
@@ -347,7 +401,7 @@ export default function App() {
             <Heading level={1} className="page-title">{titles[v]}</Heading>
 
             {v === 'schedule' && (
-              <Schedule key={visit} rows={rows} lang={lang} today={today} isActive={view === 'schedule'} onOpen={(e, date) => setOpen({e, date})} />
+              <Schedule key={visit} rows={rows} lang={lang} today={today} isActive={view === 'schedule'} eventsOn={onDay} startDay={nextDay ?? today} empty={notLoaded || <Text color="secondary">{t.nothing}</Text>} onOpen={openEvent} />
             )}
 
             {v === 'about' && (
@@ -355,24 +409,22 @@ export default function App() {
                 <Text textWrap="pretty">{t.aboutP1}</Text>
                 <Text textWrap="pretty">{t.aboutP2}</Text>
                 <Text color="secondary" textWrap="pretty">{t.aboutP3}</Text>
-                <Button variant="primary" size="lg" width="100%" label={t.aboutSite} href="https://chaitanya.academy" target="_blank" rel="noopener" icon={<Icon icon={GlobeAltIcon} />} />
-                <Button variant="secondary" size="lg" width="100%" label={t.aboutYoutube} href="https://www.youtube.com/c/ChaitanyaAcademy" target="_blank" rel="noopener" icon={<Icon icon={PlayCircleIcon} />} />
+                <Button variant="primary" size="lg" width="100%" className="cta" label={t.aboutSite} href="https://chaitanya.academy" target="_blank" rel="noopener" icon={<Icon icon={GlobeAltIcon} />} />
+                <Button variant="secondary" size="lg" width="100%" className="cta" label={t.aboutYoutube} href="https://www.youtube.com/c/ChaitanyaAcademy" target="_blank" rel="noopener" icon={<Icon icon={PlayCircleIcon} />} />
               </VStack>
             )}
 
             {v === 'contacts' && (
               <VStack gap={5}>
-                <VStack gap={2}>
-                  <Text textWrap="pretty">{t.contactsAsk}</Text>
-                  <Text color="secondary" textWrap="pretty">{t.contactsLead}</Text>
-                </VStack>
-                <VStack gap={3}>
-                  <Button variant="primary" size="lg" width="100%" label={t.group} href={WHATSAPP_URL} target="_blank" rel="noopener" icon={<Icon icon={WhatsAppIcon} />} />
-                </VStack>
+                <Text textWrap="pretty">{t.contactsAsk}</Text>
                 <VStack gap={2}>
                   <Text weight="medium" size="lg" className="group-label">{t.person}</Text>
-                  <Button variant="secondary" size="lg" width="100%" label="WhatsApp" href={WHATSAPP_PERSON_URL} target="_blank" rel="noopener" icon={<Icon icon={WhatsAppIcon} />} />
-                  <Button variant="secondary" size="lg" width="100%" label="Telegram" href={TELEGRAM_URL} target="_blank" rel="noopener" icon={<Icon icon={PaperAirplaneIcon} />} />
+                  <Button variant="primary" size="lg" className="cta" width="100%" label="WhatsApp" href={WHATSAPP_PERSON_URL} target="_blank" rel="noopener" icon={<Icon icon={WhatsAppIcon} />} />
+                  <Button variant="secondary" size="lg" width="100%" label="Telegram" className="cta" href={TELEGRAM_URL} target="_blank" rel="noopener" icon={<Icon icon={PaperAirplaneIcon} />} />
+                </VStack>
+                <VStack gap={2}>
+                  <Text color="secondary" textWrap="pretty">{t.contactsLead}</Text>
+                  <Button variant="secondary" size="lg" className="cta" width="100%" label={t.group} href={WHATSAPP_URL} target="_blank" rel="noopener" icon={<Icon icon={WhatsAppIcon} />} />
                 </VStack>
               </VStack>
             )}
@@ -380,7 +432,7 @@ export default function App() {
         </VStack>
       ))}
 
-      <BottomSheet isOpen={!!open} onOpenChange={o => !o && setOpen(null)} label={open ? name(open.e, lang) : t.schedule} height="hug" padding={5}>
+      <BottomSheet isOpen={!!open} onOpenChange={o => !o && closeEvent()} label={open ? name(open.e, lang) : t.schedule} height="hug" padding={5}>
         {open && (
           <VStack gap={4} paddingBlockEnd={4}>
             <Heading level={2}>{name(open.e, lang)}</Heading>
@@ -407,9 +459,10 @@ export default function App() {
               )}
             </VStack>
             <Text textWrap="pretty" color="secondary" className="event-desc">{desc(open.e, lang)}</Text>
-            {open.e.maps
-              ? <Button variant="primary" size="lg" width="100%" label={t.openMap} href={open.e.maps} target="_blank" rel="noopener" icon={<Icon icon={MapPinIcon} />} />
-              : <Button variant="primary" size="lg" width="100%" label={t.whatsapp} href={WHATSAPP_URL} target="_blank" rel="noopener" icon={<Icon icon={WhatsAppIcon} />} />}
+            <VStack gap={2}>
+              {open.e.maps && <Button variant="primary" size="lg" className="cta" width="100%" label={t.openMap} href={open.e.maps} target="_blank" rel="noopener" icon={<Icon icon={MapPinIcon} />} />}
+              <Button variant={open.e.maps ? 'secondary' : 'primary'} size="lg" className="cta" width="100%" label={t.ask} href={WHATSAPP_PERSON_URL} target="_blank" rel="noopener" icon={<Icon icon={WhatsAppIcon} />} />
+            </VStack>
           </VStack>
         )}
       </BottomSheet>
