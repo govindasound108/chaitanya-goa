@@ -60,6 +60,30 @@ const hhmm = (v: string) => {
   return m ? `${m[1].padStart(2, '0')}:${m[2]}` : v;
 };
 
+// Titles look the same however they are typed in the sheet: "🌺BHAKTI YOGA    PROGRAM 🌺" → "🌺 Bhakti Yoga Program".
+// One emoji at the start is kept, all others go. English gets Title Case; Russian, which doesn't
+// use it, gets a capital first letter and loses ALL CAPS.
+const EMOJI = /(?:\p{RI}{2}|\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*(?:\u200D\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*)*)/gu;
+const SMALL_WORDS = /^(a|an|and|at|by|for|from|in|of|on|or|the|to|with)$/;
+const capital = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+export function tidyTitle(raw: string, l: 'en' | 'ru'): string {
+  const first = raw.match(EMOJI)?.[0] ?? '';
+  const emoji = first && raw.trimStart().startsWith(first) ? first : '';
+  const text = raw.replace(EMOJI, ' ').replace(/\s+/g, ' ').trim();
+  if (!text) return raw;
+  const upper = text.match(/\p{Lu}/gu)?.length ?? 0, lower = text.match(/\p{Ll}/gu)?.length ?? 0;
+  const shouted = upper > lower;
+  const base = shouted ? text.toLowerCase() : text;
+  let i = 0;
+  const title = l === 'ru'
+    ? base.replace(/\p{L}/u, c => c.toUpperCase())
+    : base.replace(/[\p{L}\p{M}\p{N}'’]+/gu, (w, at: number) => {
+        const small = SMALL_WORDS.test(w.toLowerCase()) && base[at - 1] !== '&'; // "Q&A"
+        return i++ > 0 && small ? w.toLowerCase() : capital(w);
+      });
+  return emoji ? `${emoji} ${title}` : title;
+}
+
 export function rowsFromCsv(text: string): EventRow[] {
   const [head = [], ...body] = parseCsv(text.replace(/^\uFEFF/, ''));
   const keys = head.map(h => COLS[h.trim().toLowerCase()]);
@@ -70,7 +94,7 @@ export function rowsFromCsv(text: string): EventRow[] {
     const t = (r.type || '').toLowerCase();
     const l = (r.lang || '').toLowerCase();
     return {
-      nameEn: r.nameEn || '', nameRu: r.nameRu || '',
+      nameEn: tidyTitle(r.nameEn || '', 'en'), nameRu: tidyTitle(r.nameRu || '', 'ru'),
       descEn: r.descEn || '', descRu: r.descRu || '',
       type: t.startsWith('d') ? 'Daily' : t.startsWith('o') ? 'One-time' : 'Weekly',
       days: r.days || '', date: r.date || '', start: r.start || '', end: r.end || '',
