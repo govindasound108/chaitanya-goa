@@ -380,3 +380,14 @@ html, body { background: #c08446; }
   }
   .bg-wide .bg-mirror { filter: blur(90px) brightness(0.85) saturate(1.25); }
 }
+
+/* A programme held in two languages: one line per language, the hours in a column */
+.sessions { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; padding-block: 5px 3px; font-size: 15px; line-height: 1.3; }
+.sessions > span { display: contents; }
+.sessions b { font-weight: 600; color: var(--color-text-accent); font-variant-numeric: tabular-nums; }
+.sessions i { font-style: normal; font-weight: 500; color: var(--color-text-primary); }
+.week-event .sessions b, .week-event .sessions b.ampm { width: auto; }
+/* "Every day" has to be seen at once */
+.often, .week-event small.often { font-size: 15px !important; font-weight: 600 !important; color: var(--color-text-primary) !important; }
+.when > svg, .when > span:first-child { margin-block-start: 3px; }
+.home .sessions b { color: #6e2d04; }
