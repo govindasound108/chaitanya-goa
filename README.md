@@ -16,6 +16,8 @@ To connect the sheet (one time):
 
 Sheet columns: Name EN, Name RU, Description EN, Description RU, Type (Daily / Weekly / One-time), Days, Date (DD/MM/YYYY; the day of a One-time event, or the optional first day of a Daily one, shown as "Every day from ..." until then), Start, End, Place, Maps link, Active (Yes/No), Language (English / Russian = shown only in that version of the page, empty = both).
 
+The Schedule screen shows these by day, by week and by month. Meetings held every day have their own colour; a dot marks days with something more than the daily programme. Weekly meetings repeat with no end date: set Active to No when one stops.
+
 ## Other settings
 
 - Contacts and WhatsApp / Telegram links: `src/i18n.ts`
