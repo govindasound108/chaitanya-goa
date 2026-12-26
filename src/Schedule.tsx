@@ -5,14 +5,12 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {Text} from '@astryxdesign/core/Text';
 import {Icon} from '@astryxdesign/core/Icon';
 import {List, ListItem} from '@astryxdesign/core/List';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {ChevronLeftIcon, ChevronRightIcon} from '@heroicons/react/24/outline';
 import type {EventRow} from './data';
 import {addDays, clock, dailyStarted, dmy, eventsOn as allOn, isEveryDay, name, repeatText, weekdayName, weekdays} from './events';
+import SchedulePager from './SchedulePager';
 import {T, type Lang} from './i18n';
 
-type Mode = 'day' | 'week' | 'month';
-const MODES: Mode[] = ['day', 'week', 'month'];
 // eventsOn = the meetings of a day, without today's finished ones; startDay = the day of the next meeting
 type Props = {rows: EventRow[]; eventsOn: (d: Date) => EventRow[]; startDay: Date; empty: React.ReactNode; lang: Lang; today: Date; isActive: boolean; onOpen: (e: EventRow, date?: Date) => void};
 
@@ -20,15 +18,11 @@ const STRIP_DAYS = 28; // how far the row of days scrolls
 const MONTHS_AHEAD = 11;
 const same = (a: Date, b: Date) => a.getTime() === b.getTime();
 const keyOf = (e: EventRow) => e.nameEn + e.type + e.start + e.lang;
-// a finger moving on the row of days or on the Day/Week/Month control is not the "swipe back" gesture of the screen
+// a finger moving on the row of days is not the "swipe back" gesture of the screen
 const ownTouch = {onTouchStart: (e: React.TouchEvent) => e.stopPropagation()};
 
 export default function Schedule({rows, eventsOn, startDay, empty, lang, today, isActive, onOpen}: Props) {
   const t = T[lang];
-  const [{mode, enter}, setShown] = useState<{mode: Mode; enter?: 'from-left' | 'from-right'}>({mode: 'day'});
-  const setMode = (m: Mode) => {
-    if (m !== mode) setShown({mode: m, enter: MODES.indexOf(m) > MODES.indexOf(mode) ? 'from-right' : 'from-left'});
-  };
   const [picked, setPicked] = useState<Date | null>(null);
   const [weekNo, setWeekNo] = useState(0);
   // the phone may stay open past midnight
@@ -41,41 +35,15 @@ export default function Schedule({rows, eventsOn, startDay, empty, lang, today, 
   const dayLabel = (d: Date) => `${weekdayName(d, lang)}, ${dmy(d)}`;
 
   const stripRef = useRef<HTMLElement>(null);
-  useEffect(() => {
+  const centreDay = (onlyIfHidden: boolean) => {
     const el = stripRef.current, on = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (el && on) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
-  }, [mode, isActive, startDay.getTime()]);
-
-  // Swipe left for the next view, right for the previous one; the view follows the finger.
-  // On Day a swipe to the right is left to the screen, which goes back to the menu.
-  const swipe = useRef<{x: number; y: number; on: boolean; dx: number} | null>(null);
-  const settle = (el: HTMLElement) => { swipe.current = null; el.style.transition = ''; el.style.transform = ''; };
-  const swipeProps = {
-    onTouchStart: (e: React.TouchEvent<HTMLElement>) => {
-      if (mode !== 'day') e.stopPropagation();
-      const p = e.touches[0];
-      swipe.current = e.touches.length > 1 ? null : {x: p.clientX, y: p.clientY, on: false, dx: 0};
-    },
-    onTouchMove: (e: React.TouchEvent<HTMLElement>) => {
-      const s = swipe.current; if (!s) return;
-      const p = e.touches[0], dx = p.clientX - s.x, dy = p.clientY - s.y;
-      if (!s.on) {
-        if ((Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) || (mode === 'day' && dx > 12)) { swipe.current = null; return; }
-        if (Math.abs(dx) > 12 && Math.abs(dx) > 1.5 * Math.abs(dy)) s.on = true; else return;
-      }
-      // nothing beyond Month, nor to the right of Day: the view only gives a little
-      s.dx = mode === 'day' ? Math.min(0, dx) : mode === 'month' && dx < 0 ? dx * 0.2 : dx;
-      e.currentTarget.style.transition = 'none';
-      e.currentTarget.style.transform = `translateX(${s.dx}px)`;
-    },
-    onTouchEnd: (e: React.TouchEvent<HTMLElement>) => {
-      const dx = swipe.current?.on ? swipe.current.dx : 0;
-      settle(e.currentTarget);
-      const to = Math.abs(dx) > 60 ? MODES[MODES.indexOf(mode) + (dx < 0 ? 1 : -1)] : undefined;
-      if (to) setMode(to);
-    },
-    onTouchCancel: (e: React.TouchEvent<HTMLElement>) => settle(e.currentTarget),
+    if (!el || !on) return;
+    const x = on.offsetLeft - el.scrollLeft;
+    if (!onlyIfHidden || x < 0 || x + on.offsetWidth > el.clientWidth) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
   };
+  const startMs = startDay.getTime(), dayMs = day.getTime();
+  useEffect(() => centreDay(false), [isActive, startMs]);
+  useEffect(() => centreDay(true), [dayMs]); // a date picked in the month
 
   const pager = (label: string, prev: (() => void) | null, next: (() => void) | null) => (
     <HStack justify="between" align="center" className="pager">
@@ -90,7 +58,7 @@ export default function Schedule({rows, eventsOn, startDay, empty, lang, today, 
     const items = eventsOn(day);
     const isToday = same(day, today);
     return (
-      <VStack gap={2}>
+      <VStack key={day.getTime()} gap={2} className="arrive">
         <HStack gap={2} align="center" className="group-label">
           <Heading level={2}>{isToday ? t.today : weekdayName(day, lang)}</Heading>
           <Text type="supporting" color="secondary" hasTabularNumbers>{isToday ? dayLabel(day) : dmy(day)}</Text>
@@ -159,7 +127,7 @@ export default function Schedule({rows, eventsOn, startDay, empty, lang, today, 
       <VStack gap={3}>
         {pager(`${short(first)} – ${short(last)}`, weekNo > 0 ? () => setWeekNo(weekNo - 1) : null, weekNo < 51 ? () => setWeekNo(weekNo + 1) : null)}
         {everyDay.length > 0 && (
-          <VStack className="glass every-day">
+          <VStack key={`every${weekNo}`} className="glass every-day arrive">
             {everyDay.map(e => (
               <button key={keyOf(e)} type="button" className="week-event" onClick={() => onOpen(e)}>
                 <b className={lang === 'en' ? 'ampm' : undefined}>{clock(e.start, lang)}</b>
@@ -168,7 +136,7 @@ export default function Schedule({rows, eventsOn, startDay, empty, lang, today, 
             ))}
           </VStack>
         )}
-        <VStack className="glass">
+        <VStack key={weekNo} className="glass arrive">
           {Array.from({length: 7}, (_, i) => addDays(first, i)).map(d => {
             const items = extras(d);
             return (
@@ -203,7 +171,7 @@ export default function Schedule({rows, eventsOn, startDay, empty, lang, today, 
       <>
         <VStack gap={3}>
           {pager(title.charAt(0).toUpperCase() + title.slice(1), ahead > 0 ? () => goTo(-1) : null, ahead < MONTHS_AHEAD ? () => goTo(1) : null)}
-          <section className="glass month">
+          <section key={title} className="glass month arrive">
             {[1, 2, 3, 4, 5, 6, 7].map(n => <span key={n} aria-hidden>{weekdayName(new Date(2024, 0, n), lang, 'short')}</span>)}
             {Array.from({length}, (_, i) => new Date(y, m, i + 1)).map((d, i) => (
               <button
@@ -222,21 +190,15 @@ export default function Schedule({rows, eventsOn, startDay, empty, lang, today, 
     );
   };
 
+  const pane = (view: () => React.ReactNode) => (rows.length === 0 ? empty : view());
   return (
-    <>
-      <section className="modes" {...ownTouch}>
-        <SegmentedControl value={mode} onChange={v => setMode(v as Mode)} label={t.schedule} layout="fill" size="lg">
-          <SegmentedControlItem value="day" label={t.day} />
-          <SegmentedControlItem value="week" label={t.week} />
-          <SegmentedControlItem value="month" label={t.month} />
-        </SegmentedControl>
-      </section>
-      <section className="schedule-view" {...swipeProps}>
-        <VStack key={mode} gap={5} className={enter}>
-          {rows.length === 0 ? empty
-            : mode === 'day' ? dayView() : mode === 'week' ? weekView() : monthView()}
-        </VStack>
-      </section>
-    </>
+    <SchedulePager
+      label={t.schedule}
+      panes={[
+        {key: 'day', label: t.day, content: pane(dayView)},
+        {key: 'week', label: t.week, content: pane(weekView)},
+        {key: 'month', label: t.month, content: pane(monthView)},
+      ]}
+    />
   );
 }
