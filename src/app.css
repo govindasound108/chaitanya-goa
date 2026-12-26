@@ -220,18 +220,12 @@ body { -webkit-tap-highlight-color: transparent; }
 .month button.now:not([aria-pressed="true"]) b { color: var(--color-text-accent); }
 .month button:disabled { opacity: 0.35; cursor: default; }
 
-/* Day, Week and Month side by side: the phone scrolls from one to the next. The row fills the screen, so the swipe
+/* Day, Week and Month side by side on a track (SchedulePager.tsx moves it). The box fills the screen, so the swipe
    also works where it is empty */
 .page[data-view="schedule"] .page-body { flex: 1 0 auto; }
-.views {
-  flex: 1 0 auto; display: flex; align-items: flex-start; margin-inline: -16px;
-  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: none;
-  touch-action: pan-x pan-y; scrollbar-width: none; -webkit-overflow-scrolling: touch;
-}
-.views::-webkit-scrollbar { display: none; }
-/* on Day the swipe to the right is the screen's own (browsers without pan-right keep the line above) */
-.views.first { touch-action: pan-right pan-y; }
-.view { flex: 0 0 100%; min-width: 0; box-sizing: border-box; padding: 0 16px 24px; scroll-snap-align: start; scroll-snap-stop: always; }
+.views { flex: 1 0 auto; margin-inline: -16px; overflow: hidden; touch-action: pan-y; }
+.views-track { display: flex; align-items: flex-start; will-change: transform; }
+.view { flex: 0 0 100%; min-width: 0; box-sizing: border-box; padding: 0 16px 24px; }
 /* a blur behind every card has to be worked out again at each step of the swipe; a fuller cream looks the same */
 .page .view .glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
