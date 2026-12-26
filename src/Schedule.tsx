@@ -8,12 +8,13 @@ import {List, ListItem} from '@astryxdesign/core/List';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {ChevronLeftIcon, ChevronRightIcon} from '@heroicons/react/24/outline';
 import type {EventRow} from './data';
-import {addDays, clock, dailyStarted, dmy, eventsOn, isEveryDay, name, repeatText, weekdayName, weekdays} from './events';
+import {addDays, clock, dailyStarted, dmy, eventsOn as allOn, isEveryDay, name, repeatText, weekdayName, weekdays} from './events';
 import {T, type Lang} from './i18n';
 
 type Mode = 'day' | 'week' | 'month';
 const MODES: Mode[] = ['day', 'week', 'month'];
-type Props = {rows: EventRow[]; lang: Lang; today: Date; isActive: boolean; onOpen: (e: EventRow, date?: Date) => void};
+// eventsOn = the meetings of a day, without today's finished ones; startDay = the day of the next meeting
+type Props = {rows: EventRow[]; eventsOn: (d: Date) => EventRow[]; startDay: Date; empty: React.ReactNode; lang: Lang; today: Date; isActive: boolean; onOpen: (e: EventRow, date?: Date) => void};
 
 const STRIP_DAYS = 28; // how far the row of days scrolls
 const MONTHS_AHEAD = 11;
@@ -22,26 +23,28 @@ const keyOf = (e: EventRow) => e.nameEn + e.type + e.start + e.lang;
 // a finger moving on the row of days or on the Day/Week/Month control is not the "swipe back" gesture of the screen
 const ownTouch = {onTouchStart: (e: React.TouchEvent) => e.stopPropagation()};
 
-export default function Schedule({rows, lang, today, isActive, onOpen}: Props) {
+export default function Schedule({rows, eventsOn, startDay, empty, lang, today, isActive, onOpen}: Props) {
   const t = T[lang];
   const [{mode, enter}, setShown] = useState<{mode: Mode; enter?: 'from-left' | 'from-right'}>({mode: 'day'});
   const setMode = (m: Mode) => {
     if (m !== mode) setShown({mode: m, enter: MODES.indexOf(m) > MODES.indexOf(mode) ? 'from-right' : 'from-left'});
   };
-  const [picked, setPicked] = useState(today);
+  const [picked, setPicked] = useState<Date | null>(null);
   const [weekNo, setWeekNo] = useState(0);
   // the phone may stay open past midnight
-  const day = picked < today ? today : picked;
+  const day = !picked ? startDay : picked < today ? today : picked;
 
   const locale = lang === 'ru' ? 'ru-RU' : 'en-GB';
-  const extras = (d: Date) => eventsOn(rows, d, true).filter(e => !isEveryDay(e));
+  const extras = (d: Date) => eventsOn(d).filter(e => !isEveryDay(e));
+  // today may have had meetings that are over by now
+  const noneOn = (d: Date) => (same(d, today) && allOn(rows, d, true).length ? t.noMoreToday : t.noMeetings);
   const dayLabel = (d: Date) => `${weekdayName(d, lang)}, ${dmy(d)}`;
 
   const stripRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = stripRef.current, on = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (el && on) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
-  }, [mode, isActive]);
+  }, [mode, isActive, startDay.getTime()]);
 
   // Swipe left for the next view, right for the previous one; the view follows the finger.
   // On Day a swipe to the right is left to the screen, which goes back to the menu.
@@ -84,7 +87,7 @@ export default function Schedule({rows, lang, today, isActive, onOpen}: Props) {
 
   // the programme held every day stands out in its own colour, above the others
   const dayList = () => {
-    const items = eventsOn(rows, day, true);
+    const items = eventsOn(day);
     const isToday = same(day, today);
     return (
       <VStack gap={2}>
@@ -92,7 +95,7 @@ export default function Schedule({rows, lang, today, isActive, onOpen}: Props) {
           <Heading level={2}>{isToday ? t.today : weekdayName(day, lang)}</Heading>
           <Text type="supporting" color="secondary" hasTabularNumbers>{isToday ? dayLabel(day) : dmy(day)}</Text>
         </HStack>
-        {items.length === 0 ? <Text color="secondary" className="group-label">{t.noMeetings}</Text> : (
+        {items.length === 0 ? <Text color="secondary" className="group-label">{noneOn(day)}</Text> : (
           [items.filter(isEveryDay), items.filter(e => !isEveryDay(e))].map((group, i) => group.length > 0 && (
           <VStack key={i} className={i === 0 ? 'glass every-day' : 'glass'}>
             <List hasDividers edge="flush">
@@ -173,7 +176,7 @@ export default function Schedule({rows, lang, today, isActive, onOpen}: Props) {
                 <p className="week-date"><span>{same(d, today) ? t.today : weekdayName(d, lang, 'short')}</span><b>{d.getDate()}</b></p>
                 <VStack className="week-events">
                   {items.map(e => weekLine(e, d))}
-                  {items.length === 0 && <Text type="supporting" color="secondary">{eventsOn(rows, d, true).length ? t.onlyDaily : t.noMeetings}</Text>}
+                  {items.length === 0 && <Text type="supporting" color="secondary">{eventsOn(d).length ? t.onlyDaily : noneOn(d)}</Text>}
                 </VStack>
               </HStack>
             );
@@ -230,7 +233,7 @@ export default function Schedule({rows, lang, today, isActive, onOpen}: Props) {
       </section>
       <section className="schedule-view" {...swipeProps}>
         <VStack key={mode} gap={5} className={enter}>
-          {rows.length === 0 ? <Text color="secondary">{t.nothing}</Text>
+          {rows.length === 0 ? empty
             : mode === 'day' ? dayView() : mode === 'week' ? weekView() : monthView()}
         </VStack>
       </section>

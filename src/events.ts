@@ -8,6 +8,11 @@ export const goaToday = () => {
   const [y, m, d] = new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Kolkata'}).split('-').map(Number);
   return y && m && d ? new Date(y, m - 1, d) : new Date(new Date().setHours(0, 0, 0, 0));
 };
+// Minutes since midnight in Goa
+export const goaMinutes = () => {
+  const [h, m] = new Date().toLocaleTimeString('en-GB', {timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit'}).split(':').map(Number);
+  return h * 60 + m;
+};
 export function parseDmy(s: string): Date | null {
   const m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
   return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null;
@@ -70,6 +75,14 @@ export function eventsOn(rows: EventRow[], d: Date, withDaily: boolean) {
     if (e.type === 'Weekly') return weekdays(e.days).includes(d.getDay());
     return withDaily && dailyStarted(e, d);
   }).sort((a, b) => a.start.localeCompare(b.start));
+}
+
+// A meeting leaves today's lists two and a half hours after it starts, or at its end time if that is later
+const STAYS = 150;
+const minutes = (hm: string) => { const m = hm.match(/^(\d{2}):(\d{2})$/); return m ? +m[1] * 60 + +m[2] : null; };
+export function isOver(e: EventRow, now: number) {
+  const start = minutes(e.start);
+  return start !== null && now >= Math.max(start + STAYS, minutes(e.end) ?? 0);
 }
 
 // A programme held every day, typed either as Daily or as Weekly on all seven days
