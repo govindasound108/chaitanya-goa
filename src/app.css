@@ -210,7 +210,9 @@ body { -webkit-tap-highlight-color: transparent; }
 .week-event:active { opacity: 0.5; }
 .week-event b { flex: none; width: 3em; font-weight: 600; color: var(--color-text-accent); font-variant-numeric: tabular-nums; }
 .week-event b.ampm { width: 4.6em; }
-.week-event small { display: block; font-size: 13px; color: var(--color-text-secondary); }
+.week-event span { font-weight: 600; font-size: 16px; }
+.event-name { font-size: 16px !important; }
+.week-event small { display: block; font-size: 13px; font-weight: 400; color: var(--color-text-secondary); }
 
 .month { display: grid; grid-template-columns: repeat(7, 1fr); padding: 12px 8px; row-gap: 2px; justify-items: center; }
 .month > span { font-size: 13px; color: var(--color-text-secondary); padding-bottom: 4px; }

@@ -70,7 +70,7 @@ export default function Schedule({rows, eventsOn, startDay, empty, lang, today, 
               {group.map(e => (
                 <ListItem
                   key={keyOf(e)}
-                  label={<Text weight="medium">{name(e, lang)}</Text>}
+                  label={<Text weight="semibold" className="event-name">{name(e, lang)}</Text>}
                   description={
                     <VStack gap={0.5}>
                       {e.place && <Text type="supporting" color="secondary">{e.place}</Text>}
