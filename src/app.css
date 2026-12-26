@@ -316,15 +316,19 @@ html, body { background: #c08446; }
   box-shadow: 0 6px 20px rgba(140,70,10,0.16);
   color: #2a1508;
 }
-.home .tint-schedule { --tint: 255,196,112; --a: 0.9; }
-.home .tint-contacts { --tint: 255,214,186; --a: 0.56; }
-.home .tint-wa { --tint: 196,232,190; --a: 0.56; }
-.home .tint-about { --tint: 255,240,218; --a: 0.56; }
-.home .today-card { --tint: 255,240,218; --a: 0.74; }
+.home .tint-schedule { --tint: 255,236,204; --a: 0.8; }
+/* quiet home: the main tile stands out, the others are nearly clear and share one cream */
+.home .tint-contacts, .home .tint-wa, .home .tint-about { --tint: 255,240,218; --a: 0.32; }
+.home .today-card { --tint: 255,240,218; --a: 0.62; --color-text-secondary: #452a16; --color-text-accent: #6e2d04; }
+.home .tile, .home .today-card {
+  border-color: rgba(255,250,240,0.45); box-shadow: none;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
 .home .tile:active { background: rgba(var(--tint), 0.95); }
 .home .glass [class*="list-item"], .home .glass li { color: #2a1508; }
 .home .tile-label, .home .tile-sub { color: #2a1508 !important; text-shadow: none; }
 .home .tile-sub { opacity: 1; }
-.home .time { color: #8a3c08 !important; }
+.home .time { color: #6e2d04 !important; }
 .home .tile-icon { background: rgba(255,246,230,0.6); color: #96430a; border-color: rgba(255,255,255,0.7); }
-.home .tint-schedule .tile-icon { background: #2a1508; color: #ffdca0; }
+.home .tint-schedule .tile-icon { background: rgba(255,246,230,0.75); color: #7a3608; border-color: rgba(255,255,255,0.7); }
+.home .tile-icon.wa { background: rgba(255,246,230,0.6); color: #3f6b48; border-color: rgba(255,255,255,0.7); }
