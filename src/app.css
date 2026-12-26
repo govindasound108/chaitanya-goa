@@ -1,6 +1,6 @@
 /* Frame of the web app: photo behind, frosted glass in front. Components and tokens do the rest. */
 :root { color-scheme: light; }
-html, body { background: #20120a; overscroll-behavior: none; width: 100%; overflow-x: hidden; touch-action: pan-y; }
+html, body { background: #4b2d1a; overscroll-behavior: none; width: 100%; overflow-x: hidden; touch-action: pan-y; }
 body { -webkit-tap-highlight-color: transparent; }
 
 /* The whole photo, edge to edge in the app column; its bottom fades into the page colour */
@@ -108,13 +108,13 @@ body { -webkit-tap-highlight-color: transparent; }
 .home .glass {
   --color-text-primary: #fff8ef; --color-text-secondary: rgba(255,248,239,0.8); --color-text-accent: #ffc980;
   --color-icon-secondary: rgba(255,248,239,0.7); --color-border: rgba(255,248,239,0.16);
-  background: rgba(28,14,6,0.3);
-  border: 1px solid rgba(255,248,239,0.22);
+  background: rgba(70,40,20,0.35);
+  border: 1px solid rgba(255,248,239,0.34);
   backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%);
   box-shadow: 0 8px 28px rgba(14,6,2,0.2);
   color: #fff8ef;
 }
-.home .tile:active { background: rgba(28,14,6,0.45); }
+.home .tile:active { background: rgba(28,14,6,0.35); }
 .home .tile-label, .home .tile-sub { color: #fff8ef !important; text-shadow: 0 1px 6px rgba(0,0,0,0.35); }
 .home .tile-sub { opacity: 0.82; }
 .home .tile-icon { background: rgba(255,248,239,0.2); color: #ffd79a; border: 1px solid rgba(255,248,239,0.25); }
