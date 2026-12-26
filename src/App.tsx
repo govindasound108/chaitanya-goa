@@ -68,8 +68,12 @@ function weekdayName(d: Date, l: Lang, style: 'long' | 'short' = 'long') {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+// "Every day", or "Every day from 27/12/2026" until a daily programme has begun
+const dailyText = (e: EventRow, l: Lang) =>
+  dailyStarted(e, goaToday()) ? T[l].daily : `${T[l].dailyFrom} ${dmy(parseDmy(e.date)!)}`;
+
 function scheduleText(e: EventRow, l: Lang) {
-  if (e.type === 'Daily') return `${T[l].daily} · ${time(e, l)}`;
+  if (e.type === 'Daily') return `${dailyText(e, l)} · ${time(e, l)}`;
   if (e.type === 'One-time') {
     const d = parseDmy(e.date);
     return d ? `${weekdayName(d, l)}, ${dmy(d)} · ${time(e, l)}` : time(e, l);
@@ -95,7 +99,7 @@ function eventsOn(rows: EventRow[], d: Date, withDaily: boolean) {
   return rows.filter(e => {
     if (e.type === 'One-time') return parseDmy(e.date)?.getTime() === d.getTime();
     if (e.type === 'Weekly') return weekdays(e.days).includes(d.getDay());
-    return withDaily;
+    return withDaily && dailyStarted(e, d);
   }).sort((a, b) => a.start.localeCompare(b.start));
 }
 
@@ -192,7 +196,7 @@ export default function App() {
   const rows = dedupe(allRows).filter(e => {
     if (e.lang && e.lang !== lang) return false;
     if (e.type === 'One-time') return (parseDmy(e.date)?.getTime() ?? Infinity) >= today.getTime();
-    return e.type !== 'Daily' || dailyStarted(e, today);
+    return true;
   });
 
   // Pull to refresh on the home screen: pull down from the top, the screen follows the finger,
@@ -325,6 +329,10 @@ export default function App() {
   };
 
   const daily = rows.filter(e => e.type === 'Daily').sort((a, b) => a.start.localeCompare(b.start));
+  // Grouped by "Every day" / "Every day from <date>", running programmes first
+  const dailyGroups = [...new Set(daily.map(e => dailyText(e, lang)))]
+    .map(label => ({label, items: daily.filter(e => dailyText(e, lang) === label)}))
+    .sort((a, b) => Number(dailyStarted(b.items[0], today)) - Number(dailyStarted(a.items[0], today)));
   const week = buildWeek(rows, today);
   const regular = rows.filter(e => e.type !== 'One-time');
   const todayItems = eventsOn(rows, today, true);
@@ -426,12 +434,12 @@ export default function App() {
 
             {v === 'week' && (
               <>
-                {daily.length > 0 && (
-                  <VStack gap={2}>
-                    <Text weight="medium" className="group-label">{t.everyDay}</Text>
-                    <VStack className="glass"><List hasDividers edge="flush">{daily.map(e => eventRow(e))}</List></VStack>
+                {dailyGroups.map(g => (
+                  <VStack key={g.label} gap={2}>
+                    <Text weight="medium" className="group-label" hasTabularNumbers>{g.label}</Text>
+                    <VStack className="glass"><List hasDividers edge="flush">{g.items.map(e => eventRow(e))}</List></VStack>
                   </VStack>
-                )}
+                ))}
                 {week.length === 0 && daily.length === 0 && <Text color="secondary">{t.nothing}</Text>}
                 {week.map(d => {
                   const h = dayTitle(d.date);
