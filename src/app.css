@@ -12,6 +12,14 @@ body { -webkit-tap-highlight-color: transparent; }
   -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
 }
+/* The photo goes on behind the tiles, mirrored and darker, so that their glass has something to show */
+.bg-mirror {
+  transform: translateX(-50%) scaleY(-1);
+  top: calc(env(safe-area-inset-top) - 32px + 0.7194 * min(100vw, 520px));
+  filter: brightness(0.48) saturate(1.2);
+  -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 22%, #000 72%, transparent 100%);
+  mask-image: linear-gradient(to top, transparent 0%, #000 22%, #000 72%, transparent 100%);
+}
 .shade {
   position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background: linear-gradient(to bottom, rgba(26,14,6,0.3) 0%, rgba(26,14,6,0) 14%);
@@ -94,6 +102,7 @@ body { -webkit-tap-highlight-color: transparent; }
   .page.in { opacity: 1; }
 }
 @media (prefers-reduced-transparency: reduce) {
+  .bg-mirror { display: none; }
   .glass, .page { background: #fbf7f2; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 .screen { scrollbar-width: none; } .screen::-webkit-scrollbar { display: none; }
@@ -236,6 +245,8 @@ body { -webkit-tap-highlight-color: transparent; }
 .home .tint-contacts { --tint: 255,170,135; --a: 0.24; }
 .home .tint-wa { --tint: 110,225,155; --a: 0.24; }
 .home .tint-about { --tint: 255,222,175; --a: 0.24; }
+/* small amber and white text: a darker pane keeps it readable over the bright parts of the photo */
+.home .today-card { --tint: 48,24,10; --a: 0.5; }
 .home .tile:active { background: rgba(var(--tint), 0.45); }
 .home .tile-sub { opacity: 0.92; }
 .tile-icon { flex: none; }

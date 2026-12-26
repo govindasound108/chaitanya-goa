@@ -345,6 +345,7 @@ export default function App() {
   return (
     <>
       <img className="bg" src={hero} alt="" aria-hidden />
+      <img className="bg bg-mirror" src={hero} alt="" aria-hidden />
       <span className="shade" aria-hidden />
       <span className="ptr" ref={spinRef} aria-hidden>
         {Array.from({length: 8}, (_, i) => <i key={i} style={{'--i': i} as React.CSSProperties} />)}
