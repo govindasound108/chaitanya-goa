@@ -38,10 +38,9 @@ export function weekdayName(d: Date, l: Lang, style: 'long' | 'short' = 'long') 
 export const dailyText = (e: EventRow, l: Lang) =>
   dailyStarted(e, goaToday()) ? T[l].daily : `${T[l].dailyFrom} ${dmy(parseDmy(e.date)!)}`;
 
-// When a meeting repeats: "Every day", "Every Monday and Friday", or "Only this time"
+// When a regular meeting repeats: "Every day", "Every Monday and Friday"
 export function repeatText(e: EventRow, l: Lang) {
   if (e.type === 'Daily') return dailyText(e, l);
-  if (e.type === 'One-time') return T[l].onlyOnce;
   return weekdays(e.days).length ? weeklyDays(e.days, l) : T[l].otherDays;
 }
 

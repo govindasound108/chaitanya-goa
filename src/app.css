@@ -182,7 +182,6 @@ body { -webkit-tap-highlight-color: transparent; }
 .strip b { font-size: 21px; font-weight: 500; line-height: 1.2; }
 .strip [aria-pressed="true"], .month [aria-pressed="true"] { --dot: #f6c27a; background: #1f1510; color: #fff; }
 .strip [aria-pressed="true"] span { color: #f6c27a; }
-.once { color: var(--color-text-accent) !important; }
 
 .pager h2 { font-size: 18px; text-align: center; }
 .pager button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--color-text-accent); }
@@ -209,3 +208,11 @@ body { -webkit-tap-highlight-color: transparent; }
 .month button.now b { font-weight: 600; }
 .month button.now:not([aria-pressed="true"]) b { color: var(--color-text-accent); }
 .month button:disabled { opacity: 0.35; cursor: default; }
+
+/* the whole area under Day / Week / Month takes the swipe, also where it is empty */
+.page[data-view="schedule"] .page-body { flex: 1 0 auto; }
+.schedule-view { flex: 1 0 auto; transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1); }
+.from-right { animation: view-in 300ms cubic-bezier(0.32, 0.72, 0, 1); --from: 48px; }
+.from-left { animation: view-in 300ms cubic-bezier(0.32, 0.72, 0, 1); --from: -48px; }
+@keyframes view-in { from { opacity: 0; transform: translateX(var(--from)); } }
+@media (prefers-reduced-motion: reduce) { .from-right, .from-left { animation: none; } }
