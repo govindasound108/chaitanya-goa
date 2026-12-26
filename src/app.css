@@ -220,13 +220,20 @@ body { -webkit-tap-highlight-color: transparent; }
 .month button.now:not([aria-pressed="true"]) b { color: var(--color-text-accent); }
 .month button:disabled { opacity: 0.35; cursor: default; }
 
-/* the whole area under Day / Week / Month takes the swipe, also where it is empty */
+/* Day, Week and Month side by side: the phone scrolls from one to the next. The row fills the screen, so the swipe
+   also works where it is empty */
 .page[data-view="schedule"] .page-body { flex: 1 0 auto; }
-.schedule-view { flex: 1 0 auto; transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1); }
-.from-right { animation: view-in 300ms cubic-bezier(0.32, 0.72, 0, 1); --from: 48px; }
-.from-left { animation: view-in 300ms cubic-bezier(0.32, 0.72, 0, 1); --from: -48px; }
-@keyframes view-in { from { opacity: 0; transform: translateX(var(--from)); } }
-@media (prefers-reduced-motion: reduce) { .from-right, .from-left { animation: none; } }
+.views {
+  flex: 1 0 auto; display: flex; align-items: flex-start; margin-inline: -16px;
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: none;
+  touch-action: pan-x pan-y; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.views::-webkit-scrollbar { display: none; }
+/* on Day the swipe to the right is the screen's own (browsers without pan-right keep the line above) */
+.views.first { touch-action: pan-right pan-y; }
+.view { flex: 0 0 100%; min-width: 0; box-sizing: border-box; padding: 0 16px 24px; scroll-snap-align: start; scroll-snap-stop: always; }
+/* a blur behind every card has to be worked out again at each step of the swipe; a fuller cream looks the same */
+.page .view .glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* Buttons that open something: a full finger's height */
 .cta { min-height: 44px; }
@@ -293,7 +300,8 @@ body { -webkit-tap-highlight-color: transparent; }
 .page .note { padding: 16px; }
 /* the every-day programme keeps its own colour */
 .page .every-day { background: linear-gradient(165deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 60%), rgba(250,184,92,0.85); }
-.modes [role="radiogroup"] { background: rgba(150,80,20,0.18); }
+.modes [role="radiogroup"] { background: #efcd9c; box-shadow: inset 0 0 0 1px rgba(122,62,14,0.16); }
+.modes [role="radio"] { color: #4a2a12; font-weight: 500; }
 .strip [aria-pressed="true"], .month [aria-pressed="true"] { --dot: #7a3608; background: #eda04a; color: #2a1508; }
 .strip [aria-pressed="true"] span { color: #2a1508; }
 .week-day + .week-day { border-top-color: rgba(90,44,10,0.14); }
@@ -332,3 +340,16 @@ html, body { background: #c08446; }
 .home .tile-icon { background: rgba(255,246,230,0.6); color: #96430a; border-color: rgba(255,255,255,0.7); }
 .home .tint-schedule .tile-icon { background: rgba(255,246,230,0.75); color: #7a3608; border-color: rgba(255,255,255,0.7); }
 .home .tile-icon.wa { background: rgba(255,246,230,0.6); color: #3f6b48; border-color: rgba(255,255,255,0.7); }
+
+/* Small movements: a chosen day, week or month arrives softly, and what is pressed gives a little under the finger */
+.arrive { animation: arrive 280ms cubic-bezier(0.32, 0.72, 0, 1); }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+.strip-day, .month button, .pager button, .week-event, .page .back {
+  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1), background-color 200ms ease, color 200ms ease, opacity 200ms ease;
+}
+.strip-day:active, .month button:active, .pager button:active { transform: scale(0.9); transition-duration: 80ms; }
+.week-event:active, .page .back:active { transform: scale(0.97); transition-duration: 80ms; }
+@media (prefers-reduced-motion: reduce) {
+  .arrive { animation: none; }
+  .strip-day:active, .month button:active, .pager button:active, .week-event:active, .page .back:active { transform: none; }
+}
