@@ -315,7 +315,7 @@ export default function App() {
           </VStack>
 
           <section className="tiles">
-            {tile('schedule', CalendarDaysIcon, t.schedule, t.scheduleSub)}
+            {tile('schedule', CalendarDaysIcon, t.scheduleTile, t.scheduleSub)}
             {tile('contacts', ChatBubbleLeftRightIcon, t.contacts, t.contactsSub)}
             {tile('wa', WhatsAppIcon, 'WhatsApp', t.waSub)}
             {tile('about', InformationCircleIcon, t.about, t.aboutSub)}
