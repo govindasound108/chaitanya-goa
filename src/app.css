@@ -161,8 +161,10 @@ body { -webkit-tap-highlight-color: transparent; }
 .ptr-done svg { color: #ffc980; }
 .ptr.done i { opacity: 0 !important; }
 .ptr.done .ptr-done { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-/* no native bounce on the home screen, so the pull gesture is ours (iOS 16+) */
-.home { overscroll-behavior-y: none; }
+/* the home gives at both ends like any iPhone screen; at the top the pull gesture claims it first */
+.home { overscroll-behavior-y: contain; }
+/* room below the last card, so that it can be scrolled up to the middle of the screen */
+.home-body { padding-bottom: 24vh; }
 .time.ampm { min-width: 4.6em; }
 
 /* Line breaks typed in the sheet stay line breaks */
@@ -262,3 +264,57 @@ body { -webkit-tap-highlight-color: transparent; }
 .home .tint-schedule .tile-label, .home .tint-schedule .tile-sub { color: #2a1508 !important; text-shadow: none; }
 .home .tint-schedule .tile-sub { opacity: 1; }
 .home .tint-schedule .tile-icon { background: #2a1508; color: #ffdca0; border-color: transparent; }
+
+/* Inner screens: the same photo, dark glass and light text as the home, so that it reads as one app */
+.page {
+  --color-text-primary: #fff8ef; --color-text-secondary: rgba(255,248,239,0.8); --color-text-accent: #ffc980;
+  --color-icon-primary: #fff8ef; --color-icon-secondary: rgba(255,248,239,0.7); --color-border: rgba(255,248,239,0.16);
+  --color-accent: #f3d3a0; --color-on-accent: #2a1508; --color-neutral: rgba(255,248,239,0.18);
+  color: #fff8ef;
+  background: linear-gradient(to bottom, rgba(34,18,9,0.4) 0%, rgba(34,18,9,0.62) 40%, rgba(34,18,9,0.72) 100%);
+  -webkit-backdrop-filter: blur(3px) saturate(120%); backdrop-filter: blur(3px) saturate(120%);
+}
+.page .nav { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* what scrolls under the Home button fades away instead of showing through it */
+.page .nav::before {
+  content: ""; position: absolute; inset: 0 0 -14px; z-index: -1; pointer-events: none;
+  background: rgba(44,25,14,0.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+.page .back { background: rgba(48,24,10,0.5); border: 1px solid rgba(255,248,239,0.24); border-radius: 999px; padding: 0 16px 0 10px; margin-inline-start: 8px; color: #fff8ef; }
+.page-title { text-shadow: 0 1px 3px rgba(0,0,0,0.35), 0 2px 18px rgba(0,0,0,0.5); }
+.page .glass {
+  background:
+    linear-gradient(165deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.03) 38%, rgba(255,255,255,0) 100%),
+    rgba(56,30,14,0.56);
+  border: 1px solid rgba(255,248,239,0.26);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), 0 8px 24px rgba(14,6,2,0.22);
+}
+.page .note { padding: 16px; }
+/* the every-day programme keeps its own colour */
+.page .every-day {
+  background:
+    linear-gradient(165deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.03) 45%, rgba(255,255,255,0) 100%),
+    rgba(150,92,30,0.72);
+  border-color: rgba(255,214,150,0.5);
+}
+.page .every-day { --color-text-accent: #ffe0ad; --color-text-secondary: rgba(255,248,239,0.92); }
+.modes [role="radiogroup"] { background: rgba(255,255,255,0.2); }
+.modes [role="radio"] { color: #fff8ef; }
+.modes [role="radio"][aria-checked="true"] { color: #1f1510; }
+.strip [aria-pressed="true"], .month [aria-pressed="true"] { --dot: #8a4a0c; background: #f3d3a0; color: #2a1508; }
+.strip [aria-pressed="true"] span { color: #2a1508; }
+.week-day + .week-day { border-top-color: rgba(255,248,239,0.16); }
+
+/* The sheet of a meeting: the same dark tone, solid so that the text reads */
+dialog:has(> .astryx-bottom-sheet) {
+  --color-text-primary: #fff8ef; --color-text-secondary: rgba(255,248,239,0.82); --color-text-accent: #ffc980;
+  --color-icon-accent: #ffc980; --color-background-surface: #3b2214; --color-border: rgba(255,248,239,0.16);
+  --color-accent: #f3d3a0; --color-on-accent: #2a1508; --color-neutral: rgba(255,248,239,0.16);
+  color: #fff8ef;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .page { background: #3b2214; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* the home leaves quickly, so that its text doesn't show through the glass of the arriving page */
+.home.behind { opacity: 0; transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 160ms ease, visibility 0s linear 420ms; }

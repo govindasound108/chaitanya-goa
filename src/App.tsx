@@ -297,14 +297,6 @@ export default function App() {
   const todayItems = onDay(today);
   // the first meeting still to come (or under way), up to two months ahead
   const nextDay = Array.from({length: 60}, (_, i) => addDays(today, i)).find(d => onDay(d).length > 0);
-  const next = nextDay && onDay(nextDay)[0];
-  const nextText = () => {
-    if (!next || !nextDay) return t.scheduleSub;
-    const days = Math.round((nextDay.getTime() - today.getTime()) / 864e5);
-    const when = days === 0 ? t.today : days === 1 ? t.tomorrow : days < 7 ? weekdayName(nextDay, lang) : dmy(nextDay);
-    const title = name(next, lang).replace(/^\p{Extended_Pictographic}\S*\s+/u, ''); // the tile has its own icon
-    return `${when}${next.start && `, ${clock(next.start, lang)}`} · ${title}`;
-  };
   const notLoaded = status === 'loading'
     ? <Text color="secondary" className="empty">{t.loading}</Text>
     : status === 'error' && (
@@ -372,7 +364,7 @@ export default function App() {
           </VStack>
 
           <section className="tiles">
-            {tile('schedule', CalendarDaysIcon, t.scheduleTile, nextText())}
+            {tile('schedule', CalendarDaysIcon, t.scheduleTile, t.scheduleSub)}
             {tile('contacts', ChatBubbleLeftRightIcon, t.contacts, t.contactsSub)}
             {tile('wa', WhatsAppIcon, 'WhatsApp', t.waSub)}
             {tile('about', InformationCircleIcon, t.about, t.aboutSub)}
@@ -409,9 +401,11 @@ export default function App() {
 
             {v === 'about' && (
               <VStack gap={4}>
-                <Text textWrap="pretty">{t.aboutP1}</Text>
-                <Text textWrap="pretty">{t.aboutP2}</Text>
-                <Text color="secondary" textWrap="pretty">{t.aboutP3}</Text>
+                <VStack gap={3} className="glass note">
+                  <Text textWrap="pretty">{t.aboutP1}</Text>
+                  <Text textWrap="pretty">{t.aboutP2}</Text>
+                  <Text color="secondary" textWrap="pretty">{t.aboutP3}</Text>
+                </VStack>
                 <Button variant="primary" size="lg" width="100%" className="cta" label={t.aboutSite} href="https://chaitanya.academy" target="_blank" rel="noopener" icon={<Icon icon={GlobeAltIcon} />} />
                 <Button variant="secondary" size="lg" width="100%" className="cta" label={t.aboutYoutube} href="https://www.youtube.com/c/ChaitanyaAcademy" target="_blank" rel="noopener" icon={<Icon icon={PlayCircleIcon} />} />
               </VStack>
@@ -419,13 +413,13 @@ export default function App() {
 
             {v === 'contacts' && (
               <VStack gap={5}>
-                <Text textWrap="pretty">{t.contactsAsk}</Text>
-                <VStack gap={2}>
-                  <Text weight="medium" size="lg" className="group-label">{t.person}</Text>
+                <VStack gap={3} className="glass note">
+                  <Text textWrap="pretty">{t.contactsAsk}</Text>
+                  <Text weight="medium" size="lg">{t.person}</Text>
                   <Button variant="primary" size="lg" className="cta" width="100%" label="WhatsApp" href={WHATSAPP_PERSON_URL} target="_blank" rel="noopener" icon={<Icon icon={WhatsAppIcon} />} />
                   <Button variant="secondary" size="lg" width="100%" label="Telegram" className="cta" href={TELEGRAM_URL} target="_blank" rel="noopener" icon={<Icon icon={PaperAirplaneIcon} />} />
                 </VStack>
-                <VStack gap={2}>
+                <VStack gap={3} className="glass note">
                   <Text color="secondary" textWrap="pretty">{t.contactsLead}</Text>
                   <Button variant="secondary" size="lg" className="cta" width="100%" label={t.group} href={WHATSAPP_URL} target="_blank" rel="noopener" icon={<Icon icon={WhatsAppIcon} />} />
                 </VStack>
