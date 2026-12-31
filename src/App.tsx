@@ -23,7 +23,7 @@ import {
   DevicePhoneMobileIcon,
 } from '@heroicons/react/24/outline';
 import {loadEvents, type EventRow} from './data';
-import {addDays, clock, dailyStarted, desc, dmy, eventsOn, goaMinutes, goaToday, isOver, joinLanguages, name, repeatText, parseDmy, scheduleText, time, weekdayName, weekdays} from './events';
+import {addDays, askUrl, clock, dailyStarted, desc, dmy, eventsOn, goaMinutes, goaToday, isOver, joinLanguages, name, repeatText, parseDmy, scheduleText, time, weekdayName, weekdays} from './events';
 import Place from './Place';
 import Schedule from './Schedule';
 import Sessions from './Sessions';
@@ -494,7 +494,7 @@ export default function App() {
             <Text textWrap="pretty" color="secondary" className="event-desc">{desc(open.e, lang)}</Text>
             <VStack gap={2}>
               {open.e.maps && <Button variant="primary" size="lg" className="cta" width="100%" label={t.openMap} href={open.e.maps} target="_blank" rel="noopener" icon={<Icon icon={MapPinIcon} />} />}
-              <Button variant={open.e.maps ? 'secondary' : 'primary'} size="lg" className="cta" width="100%" label={t.ask} href={WHATSAPP_PERSON_URL} target="_blank" rel="noopener" icon={<Icon icon={WhatsAppIcon} />} />
+              <Button variant={open.e.maps ? 'secondary' : 'primary'} size="lg" className="cta" width="100%" label={t.ask} href={askUrl(open.e, lang)} target="_blank" rel="noopener" icon={<Icon icon={WhatsAppIcon} />} />
             </VStack>
           </VStack>
         )}

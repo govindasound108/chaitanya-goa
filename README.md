@@ -18,6 +18,8 @@ Sheet columns: Name EN, Name RU, Description EN, Description RU, Type (Daily / W
 
 The Schedule screen shows these by day, by week and by month. Meetings held every day have their own colour; a dot marks days with something more than the daily programme. Weekly meetings repeat with no end date: set Active to No when one stops.
 
+"Ask a question" in a meeting opens Gopinath Das's WhatsApp. If the description contains a contact's phone number, it opens the WhatsApp of that number instead. Write the number with its country code (`+39 347 436 3586`); without it, only Indian and Russian mobiles are recognised.
+
 ## Other settings
 
 - Contacts and WhatsApp / Telegram links: `src/i18n.ts`

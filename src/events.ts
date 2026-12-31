@@ -1,5 +1,5 @@
 import {tidyTitle, type EventRow} from './data';
-import {T, type Lang} from './i18n';
+import {T, type Lang, WHATSAPP_PERSON_URL} from './i18n';
 
 export const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
@@ -38,6 +38,29 @@ export const range = (e: {start: string; end: string}, l: Lang) => {
 };
 export const name = (e: EventRow, l: Lang) => (l === 'ru' && e.nameRu) || e.nameEn;
 export const desc = (e: EventRow, l: Lang) => (l === 'ru' && e.descRu) || e.descEn;
+
+// A contact's phone number written in a description ("Contact: Saumya +39 347 436 3586"), as WhatsApp wants it: digits
+// only, with the country code. Without "+" only Indian mobiles (98765 43210) and Russian ones (8 916 ...) are
+// recognised, so that dates, times and prices are never taken for a phone number.
+const GAP = '[ \\u00a0\\u202f().-]{0,2}';
+const phone = (start: string, digits: string) => new RegExp(`(?<![\\d+])${start}(?:${GAP}\\d)${digits}(?![\\d:])`);
+const INTERNATIONAL = phone('(?:\\+|00)\\(?[1-9]', '{7,14}');
+const INDIAN = phone(`(?:0|91)?${GAP}[6-9]`, '{9}');
+const RUSSIAN = phone(`[78]${GAP}9`, '{9}');
+export function phoneIn(text: string): string {
+  const digits = (re: RegExp) => text.match(re)?.[0].replace(/\D/g, '') ?? '';
+  const full = text.match(/wa\.me\/\+?(\d{8,15})/)?.[1] || digits(INTERNATIONAL).replace(/^00/, '');
+  if (full) return full;
+  const ru = digits(RUSSIAN);
+  if (ru) return `7${ru.slice(1)}`;
+  const india = digits(INDIAN);
+  return india && `91${india.slice(-10)}`;
+}
+// Who answers "Ask a question": the contact in the description of the meeting, otherwise the academy's own (Gopinath Das)
+export function askUrl(e: EventRow, l: Lang): string {
+  const number = phoneIn(desc(e, l)) || phoneIn(e.descEn) || phoneIn(e.descRu);
+  return number ? `https://wa.me/${number}` : WHATSAPP_PERSON_URL;
+}
 
 export function weekdayName(d: Date, l: Lang, style: 'long' | 'short' = 'long') {
   const s = d.toLocaleDateString(l === 'ru' ? 'ru-RU' : 'en-GB', {weekday: style});
